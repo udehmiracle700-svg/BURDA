@@ -1,5 +1,5 @@
 .container {
-  width: min(1124px, calc(100% - 60px));
+  width: min(1296px, calc(100% - 120px));
   margin-inline: auto;
 }
 
@@ -19,40 +19,21 @@
 
 .brand {
   display: inline-flex;
-  width: 118px;
-  flex: 0 0 118px;
-  flex-direction: column;
-  align-items: flex-start;
+  width: 104px;
+  flex: 0 0 104px;
+  align-items: center;
+  justify-content: center;
   color: #f5f5f6;
   line-height: 1;
   text-decoration: none;
 }
 
-.brand__car {
-  width: 72px;
-  height: 23px;
-  margin: 0 0 -2px 3px;
-  overflow: visible;
-  fill: none;
-  stroke: var(--orange);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2;
-}
-
-.brand__name {
-  color: var(--orange);
-  font-size: 19px;
-  font-style: italic;
-  font-weight: 850;
-  letter-spacing: -0.8px;
-}
-
-.brand__tagline {
-  margin-top: 3px;
-  color: #d3d3d6;
-  font-size: 6px;
-  letter-spacing: 0.1px;
+.brand__logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  mix-blend-mode: screen;
 }
 
 .navigation {
@@ -128,8 +109,8 @@
 
 .header-booking {
   min-height: 46px;
-  padding-inline: 19px;
-  font-size: 11px;
+  padding-inline: 22px;
+  font-size: 12px;
 }
 
 .menu-toggle {
@@ -151,49 +132,95 @@
 .hero__art {
   position: absolute;
   z-index: -1;
-  inset: 0 0 0 30%;
+  inset: 0;
   overflow: hidden;
 }
 
-.hero__art::before {
+.hero__art picture {
   position: absolute;
-  z-index: 1;
-  top: 9%;
-  left: 0;
-  width: 28%;
-  height: 55%;
-  background: linear-gradient(90deg, #070809 0 72%, rgb(7 8 9 / 88%) 84%, rgb(7 8 9 / 55%) 95%, transparent);
-  content: '';
+  inset: 0;
 }
 
 .hero__art::after {
   position: absolute;
+  z-index: 2;
   inset: 0;
   background:
-    linear-gradient(90deg, #070809 0%, rgb(7 8 9 / 94%) 9%, rgb(7 8 9 / 58%) 30%, transparent 58%),
-    linear-gradient(0deg, #070809 0%, transparent 24%, transparent 84%, rgb(7 8 9 / 20%) 100%);
+    linear-gradient(90deg, #070809 0 19%, rgb(7 8 9 / 92%) 27%, rgb(7 8 9 / 67%) 37%, rgb(7 8 9 / 22%) 49%, transparent 61%),
+    linear-gradient(0deg, #070809 0%, transparent 18%, transparent 84%, rgb(7 8 9 / 16%) 100%);
   content: '';
 }
 
+.hero__artifact-mask {
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  background: #070809;
+  filter: blur(16px);
+  pointer-events: none;
+}
+
+.hero__artifact-mask--headline {
+  top: 22%;
+  left: 30%;
+  width: 19%;
+  height: 20%;
+}
+
+.hero__artifact-mask--description {
+  top: 58%;
+  left: 30%;
+  width: 20%;
+  height: 20%;
+}
+
 .hero__art img {
-  width: 100%;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 68%;
   height: 100%;
   object-fit: cover;
-  object-position: 54% center;
-  animation: hero-drift 18s ease-in-out infinite alternate;
+  object-position: 54% 15%;
+  animation:
+    hero-image-arrive 1.5s cubic-bezier(0.45, 0, 0.55, 1) both,
+    hero-drift 16s ease-in-out 1.5s infinite alternate;
 }
 
 .hero__inner {
   display: flex;
   align-items: center;
   padding-block: 34px;
-  transform: translateY(-24px);
+  transform: translateY(-32px);
 }
 
 .hero__copy {
-  width: min(500px, 52%);
+  width: min(560px, 56%);
   padding-top: 4px;
-  animation: rise-in 760ms both;
+}
+
+.hero__copy > * {
+  animation: rise-in 900ms cubic-bezier(0.45, 0, 0.55, 1) both;
+}
+
+.hero__copy > :nth-child(1) {
+  animation-delay: 100ms;
+}
+
+.hero__copy > :nth-child(2) {
+  animation-delay: 220ms;
+}
+
+.hero__copy > :nth-child(3) {
+  animation-delay: 360ms;
+}
+
+.hero__copy > :nth-child(4) {
+  animation-delay: 500ms;
+}
+
+.hero__copy > :nth-child(5) {
+  animation-delay: 640ms;
 }
 
 .eyebrow {
@@ -209,7 +236,7 @@
 .hero h1 {
   margin: 0;
   color: #f3f3f4;
-  font-size: clamp(48px, 5vw, 66px);
+  font-size: clamp(52px, 5.2vw, 76px);
   font-weight: 660;
   letter-spacing: -2.35px;
   line-height: 1.1;
@@ -222,10 +249,10 @@
 }
 
 .hero__description {
-  max-width: 430px;
-  margin: 20px 0 24px;
+  max-width: 500px;
+  margin: 22px 0 26px;
   color: #a6a7ad;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.55;
 }
 
@@ -233,6 +260,16 @@
   display: flex;
   align-items: center;
   gap: 27px;
+}
+
+.hero__actions .button {
+  min-height: 52px;
+  padding-inline: 24px;
+  font-size: 14px;
+}
+
+.hero__actions .text-link {
+  font-size: 13px;
 }
 
 .text-link {
@@ -671,17 +708,12 @@
 }
 
 .brand--footer {
-  width: 130px;
+  width: 120px;
   margin-bottom: 23px;
 }
 
-.brand--footer .brand__car {
-  width: 78px;
-  height: 25px;
-}
-
-.brand--footer .brand__name {
-  font-size: 20px;
+.brand--footer .brand__logo {
+  width: 104px;
 }
 
 .footer-motto {
@@ -724,17 +756,32 @@
     transform: scale(1.015) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.055) translate3d(-1.1%, -0.4%, 0);
+    transform: scale(1.07) translate3d(-1.4%, -0.45%, 0);
+  }
+}
+
+@keyframes hero-image-arrive {
+  from {
+    opacity: 0.15;
+    filter: blur(7px);
+    transform: scale(1.09) translate3d(6%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1.015) translate3d(0, 0, 0);
   }
 }
 
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    filter: blur(5px);
+    transform: translateY(34px);
   }
   to {
     opacity: 1;
+    filter: blur(0);
     transform: translateY(0);
   }
 }
@@ -762,8 +809,15 @@
   }
 
   .hero__art {
-    left: 20%;
     opacity: 0.88;
+  }
+
+  .hero__artifact-mask {
+    display: none;
+  }
+
+  .hero__art img {
+    width: 80%;
   }
 
   .hero__copy {
@@ -881,6 +935,10 @@
   .hero__art {
     inset: 0;
     opacity: 0.78;
+  }
+
+  .hero__art img {
+    width: 100%;
   }
 
   .hero__art::after {
@@ -1053,6 +1111,11 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .hero__art img,
+  .hero__copy > * {
+    animation-delay: 0s !important;
   }
 
   [data-reveal] {
