@@ -6,21 +6,21 @@ const vehicles = [
     name: 'Executive sedan',
     category: 'EXECUTIVE CLASS',
     details: '4 passengers  /  2 bags  /  Auto',
-    image: '/images/sedan.jpg',
+    image: '/images/vehicle-sedan.png',
     alt: 'Silver executive sedan in a softly lit studio',
   },
   {
     name: 'Premium SUV',
     category: 'SUV COLLECTION',
     details: '6 passengers  /  4 bags  /  Auto',
-    image: '/images/suv.jpg',
+    image: '/images/vehicle-suv.png',
     alt: 'Black premium SUV in a softly lit studio',
   },
   {
     name: 'Executive van',
     category: 'GROUP TRAVEL',
     details: '7 passengers  /  6 bags  /  Auto',
-    image: '/images/van.jpg',
+    image: '/images/vehicle-van.png',
     alt: 'Silver executive passenger van in a softly lit studio',
   },
 ]
@@ -82,14 +82,7 @@ const questions = [
 function Brand({ footer = false }) {
   return (
     <a className={`brand${footer ? ' brand--footer' : ''}`} href="#home" aria-label="BURDA home">
-      <svg className="brand__car" viewBox="0 0 96 30" aria-hidden="true">
-        <path d="M7 23h7l5-9c2-4 5-6 10-7l20-3c5-1 9 1 13 5l8 9h12l5 4v3h-5a6 6 0 0 0-12 0H29a6 6 0 0 0-12 0H7v-2Z" />
-        <path d="m22 13 30-4c4 0 7 2 10 6H19m22-9 1 8m16-6-2 6" />
-        <circle cx="23" cy="25" r="3" />
-        <circle cx="76" cy="25" r="3" />
-      </svg>
-      <span className="brand__name">BURDA</span>
-      <span className="brand__tagline">Executive Car Hire</span>
+      <img className="brand__logo" src="/images/burda-logo.png" alt="" />
     </a>
   )
 }
@@ -179,7 +172,12 @@ function App() {
       <main>
         <section className="hero" id="home">
           <div className="hero__art" aria-hidden="true">
-            <img src="/images/hero-car.jpg" alt="" />
+            <picture>
+              <source media="(max-width: 900px)" srcSet="/images/vehicle-sedan.png" />
+              <img src="/images/hero-car.jpg" alt="" />
+            </picture>
+            <span className="hero__artifact-mask hero__artifact-mask--headline" />
+            <span className="hero__artifact-mask hero__artifact-mask--description" />
           </div>
           <div className="container hero__inner">
             <div className="hero__copy">
@@ -334,7 +332,7 @@ function App() {
           <div className="container difference-layout" data-reveal>
             <img
               className="difference-image"
-              src="/images/feature-suv.jpg"
+              src="/images/vehicle-suv.png"
               alt="Black SUV ready for a comfortable journey"
             />
             <div className="difference-copy">
