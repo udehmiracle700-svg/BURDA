@@ -168,7 +168,7 @@ function App() {
             <a href="#services" onClick={closeMenu}>Services</a>
             <a href="#fleet" onClick={closeMenu}>Fleet</a>
             <a href="#about" onClick={closeMenu}>About us</a>
-            <a href="#contact" onClick={closeMenu}>Contact</a>
+            <a href="/contact.html" onClick={closeMenu}>Contact</a>
           </nav>
           <a className="button button--primary header-booking" href="#booking">
             Book a vehicle <Arrow diagonal />
@@ -389,7 +389,7 @@ function App() {
             <a href="#fleet">Fleet</a>
             <a href="#about">About us</a>
             <a href="#booking">Booking</a>
-            <a href="#contact">Contact</a>
+            <a href="/contact.html">Contact</a>
           </nav>
           <p className="copyright">© BURDA Car Rentals &amp; Logistics. All rights reserved.</p>
         </div>

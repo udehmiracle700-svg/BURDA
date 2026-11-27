@@ -1,6 +1,6 @@
 # BURDA
 
-Responsive React landing page for BURDA executive car hire.
+Responsive React landing page and contact page for BURDA executive car hire.
 
 ## Development
 
@@ -9,4 +9,4 @@ npm install
 npm run dev
 ```
 
-Create a production build with `npm run build` and run the linter with `npm run lint`.
+The contact page is available at `/contact.html`. Create a production build with `npm run build` and run the linter with `npm run lint`.
