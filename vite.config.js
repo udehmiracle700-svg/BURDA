@@ -12,6 +12,8 @@ export default defineConfig({
       input: {
         main: resolve(root, 'index.html'),
         contact: resolve(root, 'contact.html'),
+        fleet: resolve(root, 'fleet.html'),
+        about: resolve(root, 'about.html'),
       },
     },
   },

@@ -109,8 +109,8 @@ function App() {
           >
             <a href="/" onClick={closeMenu}>Home</a>
             <a href="/#services" onClick={closeMenu}>Services</a>
-            <a href="/#fleet" onClick={closeMenu}>Fleet</a>
-            <a href="/#about" onClick={closeMenu}>About us</a>
+            <a href="/fleet.html" onClick={closeMenu}>Fleet</a>
+            <a href="/about.html" onClick={closeMenu}>About us</a>
             <a className="navigation-contact" href="#contact" onClick={closeMenu}>Contact</a>
           </nav>
           <a className="button header-cta" href="/#booking">Book a vehicle <span aria-hidden="true">↗</span></a>
@@ -204,8 +204,8 @@ function App() {
           <nav className="footer-navigation" aria-label="Footer navigation">
             <a href="/">Home</a>
             <a href="/#services">Services</a>
-            <a href="/#fleet">Fleet</a>
-            <a href="/#about">About us</a>
+            <a href="/fleet.html">Fleet</a>
+            <a href="/about.html">About us</a>
             <a href="/#booking">Booking</a>
             <a href="#contact">Contact</a>
           </nav>
