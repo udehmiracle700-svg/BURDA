@@ -32,13 +32,7 @@ const questions = [
 function Brand({ footer = false }: { footer?: boolean }) {
   return (
     <a className={`brand${footer ? " brand--footer" : ""}`} href="/" aria-label="BURDA home">
-      <span className="brand__speedlines" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="brand__name">BURDA</span>
-      <span className="brand__tagline">Drive With Ease</span>
+      <img className="brand__logo" src="/images/burda-logo.png" alt="" />
     </a>
   );
 }
