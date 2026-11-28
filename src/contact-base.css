@@ -1,20 +1,22 @@
 :root {
-  font-family: Arial, Helvetica, sans-serif;
-  color: #f3f4f6;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #ededf0;
   background: #070809;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
+  font-weight: 400;
+  color-scheme: dark;
 
   --color-bg: #070809;
-  --color-panel: #121319;
+  --color-panel: #15161a;
   --color-card: #08090b;
-  --color-text: #f3f4f6;
-  --color-muted: #a0a2aa;
-  --color-orange: #ff650f;
-  --content-width: 1320px;
+  --color-text: #ededf0;
+  --color-muted: #9c9da4;
+  --color-orange: #ff681c;
+  --content-width: 1296px;
 }
 
 * {
@@ -29,7 +31,7 @@ html {
 body {
   min-width: 320px;
   margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
 }
 
 button,
@@ -53,11 +55,11 @@ a {
 
 ::selection {
   color: #08090b;
-  background: var(--color-orange);
+  background: #ff9a67;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-orange);
+  outline: 2px solid #ffc08e;
   outline-offset: 4px;
 }
 
