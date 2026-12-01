@@ -443,8 +443,10 @@
 .vehicle-card__image {
   display: block;
   width: 100%;
-  height: 210px;
-  object-fit: cover;
+  aspect-ratio: 3 / 2;
+  height: auto;
+  background: #111;
+  object-fit: contain;
   object-position: center;
 }
 
@@ -584,9 +586,11 @@
 .difference-image {
   display: block;
   width: 100%;
-  height: 364px;
+  aspect-ratio: 3 / 2;
+  height: auto;
   border-radius: 10px;
-  object-fit: cover;
+  background: #111;
+  object-fit: contain;
   object-position: center;
 }
 
@@ -861,20 +865,12 @@
     gap: 16px;
   }
 
-  .vehicle-card__image {
-    height: 170px;
-  }
-
   .vehicle-card__body {
     padding-inline: 14px;
   }
 
   .difference-layout {
     gap: 40px;
-  }
-
-  .difference-image {
-    height: 320px;
   }
 }
 
@@ -1059,7 +1055,7 @@
   }
 
   .vehicle-card__image {
-    height: 215px;
+    aspect-ratio: 3 / 2;
   }
 
   .vehicle-card__body {
@@ -1096,8 +1092,7 @@
   }
 
   .difference-image {
-    height: auto;
-    aspect-ratio: 1.4;
+    aspect-ratio: 3 / 2;
   }
 
   .difference-copy h2 {

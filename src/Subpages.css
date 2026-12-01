@@ -251,8 +251,8 @@
 .subpage-vehicle-card__image {
   display: block;
   width: 100%;
-  aspect-ratio: 1.72;
-  object-fit: cover;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
   background: #111;
 }
 
@@ -371,9 +371,10 @@
 .about-philosophy__image {
   display: block;
   width: 100%;
-  aspect-ratio: 1.52;
+  aspect-ratio: 3 / 2;
   border-radius: 12px;
-  object-fit: cover;
+  background: #111;
+  object-fit: contain;
 }
 
 .about-philosophy__copy {
@@ -698,10 +699,6 @@
     grid-template-columns: 1fr;
     gap: 16px;
     margin-top: 25px;
-  }
-
-  .subpage-vehicle-card__image {
-    aspect-ratio: 1.65;
   }
 
   .subpage-vehicle-card__body {
