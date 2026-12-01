@@ -233,7 +233,7 @@ function App() {
                 <a className="button button--primary" href="/?booking=vehicle" onClick={handleBookingLink}>
                   Book your ride <Arrow diagonal />
                 </a>
-                <a className="text-link" href="#fleet">
+                <a className="text-link" href="/fleet.html">
                   Explore the fleet <Arrow />
                 </a>
               </div>
@@ -329,7 +329,7 @@ function App() {
                 </article>
               ))}
             </div>
-            <a className="text-link text-link--orange fleet-link" href="/?booking=vehicle" onClick={handleBookingLink}>
+            <a className="text-link text-link--orange fleet-link" href="/fleet.html">
               Discover the full fleet <Arrow />
             </a>
           </div>

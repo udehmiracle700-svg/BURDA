@@ -115,7 +115,7 @@ function AboutPage() {
             <p className="subpage-eyebrow">LET’S MOVE FORWARD</p>
             <h2>Ride safe. Ride BURDA.</h2>
             <p>Experience a more considered way to travel.</p>
-            <a className="subpage-button subpage-button--primary" href="/#booking">
+            <a className="subpage-button subpage-button--primary" href="/?booking=vehicle">
               Plan your next journey <span aria-hidden="true">↗</span>
             </a>
           </div>

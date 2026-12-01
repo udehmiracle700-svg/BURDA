@@ -23,10 +23,10 @@
 .booking-page h1 {
   margin: 0;
   color: #f0f0f2;
-  font-size: clamp(36px, 4vw, 54px);
-  font-weight: 640;
-  letter-spacing: -1.7px;
-  line-height: 1.12;
+  font-size: var(--font-size-display);
+  font-weight: 660;
+  letter-spacing: -2.35px;
+  line-height: 1.08;
 }
 
 .booking-progress {
@@ -336,9 +336,7 @@
 }
 
 .booking-confirmation h1 {
-  font-size: clamp(42px, 5vw, 66px);
-  letter-spacing: -2.2px;
-  line-height: 1.1;
+  color: #f0f0f2;
 }
 
 .booking-confirmation__status {
@@ -455,8 +453,8 @@
   }
 
   .booking-page h1 {
-    font-size: clamp(34px, 9vw, 42px);
-    letter-spacing: -1.4px;
+    font-size: var(--font-size-display-mobile);
+    letter-spacing: -1.6px;
   }
 
   .booking-page__intro h1 {
@@ -540,10 +538,6 @@
 
   .booking-page__layout .booking-summary {
     margin-top: 0;
-  }
-
-  .booking-confirmation h1 {
-    font-size: clamp(40px, 11vw, 54px);
   }
 
   .booking-confirmation__status {

@@ -13,6 +13,18 @@
   --black: #070809;
   --surface: #15161a;
   --muted: #9c9da4;
+  --content-width: 1296px;
+  --color-bg: var(--black);
+  --color-panel: var(--surface);
+  --color-card: #08090b;
+  --color-text: #ededf0;
+  --color-muted: var(--muted);
+  --color-orange: var(--orange);
+  --font-size-display: clamp(52px, 5.2vw, 76px);
+  --font-size-display-mobile: clamp(36px, 10vw, 40px);
+  --font-size-eyebrow: 9px;
+  --font-size-body: 16px;
+  --font-size-navigation: 12px;
 
   scroll-behavior: smooth;
 }
@@ -35,20 +47,35 @@ body {
 
 body,
 button,
-input {
+input,
+select,
+textarea {
   font-family: Inter, "Segoe UI", Arial, sans-serif;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font-size: inherit;
 }
 
 button,
 a,
 input,
+select,
+textarea,
 summary {
   -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid #ffc08e;
+  outline-offset: 4px;
 }
 
 ::selection {
@@ -59,4 +86,15 @@ summary {
 #root {
   min-height: 100vh;
   overflow: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -24,20 +24,22 @@ export function SiteHeader({ active = 'Home', onBook }) {
           <img className="brand__logo" src="/images/burda-logo-header.png" alt="" />
         </a>
         <button
-          className="menu-toggle site-menu-toggle"
+          className={`menu-toggle site-menu-toggle${menuOpen ? ' site-menu-toggle--open' : ''}`}
           type="button"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={menuOpen}
-          aria-haspopup="dialog"
+          aria-controls="mobile-navigation"
           onClick={() => setMenuOpen((open) => !open)}
         >
-          <span>Menu</span>
-          <span aria-hidden="true">{menuOpen ? '×' : '+'}</span>
+          <span />
+          <span />
+          <span />
         </button>
         <nav className="navigation" aria-label="Main navigation">
           {links.filter((link) => link.label !== 'Booking').map((link) => (
             <a
               className={active === link.label ? 'navigation__active' : undefined}
+              aria-current={active === link.label ? 'page' : undefined}
               href={link.href}
               key={link.label}
             >
@@ -54,14 +56,25 @@ export function SiteHeader({ active = 'Home', onBook }) {
         </a>
       </div>
       {menuOpen && (
-        <div className="mobile-menu" role="dialog" aria-modal="true" aria-label="BURDA navigation">
+        <div
+          className="mobile-menu"
+          id="mobile-navigation"
+          role="dialog"
+          aria-modal="true"
+          aria-label="BURDA navigation"
+        >
           <button className="mobile-menu__close" type="button" onClick={() => setMenuOpen(false)}>
             Close ×
           </button>
           <p className="eyebrow">BURDA / EXPLORE</p>
           <nav aria-label="Mobile navigation">
             {links.map((link) => (
-              <a href={link.href} key={link.label} onClick={() => setMenuOpen(false)}>
+              <a
+                aria-current={active === link.label ? 'page' : undefined}
+                href={link.href}
+                key={link.label}
+                onClick={() => setMenuOpen(false)}
+              >
                 {link.label}
               </a>
             ))}

@@ -1,7 +1,7 @@
 .services-page {
   min-height: 100vh;
   overflow: hidden;
-  background: #070809;
+  background: var(--black);
 }
 
 .services-hero {
@@ -16,9 +16,9 @@
 .services-hero h1 {
   margin: 0;
   color: #f0f0f2;
-  font-size: clamp(38px, 3.2vw, 46px);
-  font-weight: 590;
-  letter-spacing: -1.8px;
+  font-size: var(--font-size-display);
+  font-weight: 660;
+  letter-spacing: -2.35px;
   line-height: 1.08;
 }
 
@@ -29,8 +29,8 @@
 .services-hero__intro {
   max-width: 650px;
   margin: 20px 0 0;
-  color: #a4a5ac;
-  font-size: 12px;
+  color: var(--muted);
+  font-size: var(--font-size-body);
   line-height: 1.65;
 }
 
@@ -60,10 +60,10 @@
 .services-section-heading h2 {
   margin: 0;
   color: #f0f0f2;
-  font-size: clamp(25px, 2.2vw, 30px);
-  font-weight: 570;
-  letter-spacing: -0.8px;
-  line-height: 1.12;
+  font-size: clamp(30px, 3.2vw, 40px);
+  font-weight: 640;
+  letter-spacing: -1.25px;
+  line-height: 1.16;
 }
 
 .services-page-grid {
@@ -107,7 +107,7 @@
   max-width: 300px;
   margin: 12px 0 18px;
   color: #a3a4ab;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -122,7 +122,7 @@
 
 .services-page-card__footer > span {
   color: #85868d;
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .services-page-card__footer a {
@@ -131,7 +131,7 @@
   gap: 7px;
   color: #e7e7e9;
   color: var(--orange);
-  font-size: 9px;
+  font-size: 12px;
   text-decoration: none;
   transition: color 180ms ease;
 }
@@ -161,9 +161,9 @@
 .services-business__copy h2 {
   margin: 0;
   color: #f0f0f2;
-  font-size: clamp(28px, 3vw, 38px);
-  font-weight: 570;
-  letter-spacing: -1.1px;
+  font-size: clamp(32px, 3vw, 41px);
+  font-weight: 640;
+  letter-spacing: -1.25px;
   line-height: 1.08;
 }
 
@@ -171,7 +171,7 @@
   max-width: 390px;
   margin: 16px 0 19px;
   color: #a2a3aa;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.7;
 }
 
@@ -228,8 +228,8 @@
 }
 
 .services-process .services-section-heading h2 {
-  font-size: clamp(35px, 4vw, 44px);
-  letter-spacing: -1.4px;
+  font-size: clamp(30px, 3.2vw, 40px);
+  letter-spacing: -1.25px;
 }
 
 .services-process-grid {
@@ -268,7 +268,7 @@
   max-width: 450px;
   margin: 0;
   color: #9c9da4;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -295,7 +295,7 @@
 .services-closing > .container > p:not(.eyebrow) {
   margin: 13px 0 21px;
   color: #a2a3aa;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .services-closing .button {
@@ -378,14 +378,14 @@
   }
 
   .services-hero h1 {
-    font-size: clamp(31px, 8.5vw, 36px);
-    letter-spacing: -1.1px;
-    line-height: 1.03;
+    font-size: var(--font-size-display-mobile);
+    letter-spacing: -1.6px;
+    line-height: 1.08;
   }
 
   .services-hero__intro {
     margin-top: 13px;
-    font-size: 10px;
+    font-size: 13px;
     line-height: 1.6;
   }
 
@@ -413,7 +413,7 @@
   .services-page-card > p {
     margin-top: 8px;
     margin-bottom: 13px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .services-business {
@@ -438,7 +438,7 @@
 
   .services-business__copy > p:not(.eyebrow) {
     margin: 11px 0 14px;
-    font-size: 9px;
+    font-size: 13px;
     line-height: 1.6;
   }
 
@@ -469,7 +469,7 @@
 
   .services-process .services-section-heading .eyebrow {
     margin-bottom: 10px;
-    font-size: 8px;
+    font-size: var(--font-size-eyebrow);
   }
 
   .services-process .services-section-heading h2 {
@@ -493,14 +493,14 @@
   }
 
   .services-process-card h3 {
-    font-size: 10px;
+    font-size: 13px;
   }
 
   .services-process-card p {
     grid-column: 2;
     grid-row: 2;
     margin-top: 4px;
-    font-size: 8px;
+    font-size: 12px;
   }
 
   .services-closing {
@@ -509,7 +509,7 @@
 
   .services-closing .eyebrow {
     margin-bottom: 12px;
-    font-size: 8px;
+    font-size: var(--font-size-eyebrow);
   }
 
   .services-closing h2 {
@@ -520,19 +520,19 @@
   .services-closing > .container > p:not(.eyebrow) {
     max-width: 250px;
     margin: 9px 0 13px;
-    font-size: 9px;
+    font-size: 13px;
     line-height: 1.6;
   }
 
   .services-closing .button {
-    min-height: 38px;
-    font-size: 9px;
+    min-height: 42px;
+    font-size: 12px;
   }
 
   .services-closing__note {
     display: block;
     margin-top: 8px;
-    font-size: 8px;
+    font-size: 10px;
   }
 
   .services-page__footer .footer-navigation {

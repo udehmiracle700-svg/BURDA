@@ -111,10 +111,10 @@ function BookingFooter() {
         <nav className="footer-navigation" aria-label="Footer navigation">
           <a href="/#home">Home</a>
           <a href="/?page=services">Services</a>
-          <a href="/#fleet">Fleet</a>
-          <a href="/#about">About us</a>
+          <a href="/fleet.html">Fleet</a>
+          <a href="/about.html">About us</a>
           <a href="/?booking=vehicle">Booking</a>
-          <a href="/#contact">Contact</a>
+          <a href="/contact.html">Contact</a>
         </nav>
         <p className="copyright">© BURDA Car Rentals &amp; Logistics. All rights reserved.</p>
       </div>
@@ -157,7 +157,7 @@ function VehicleStep({ booking, onChoose }) {
             </article>
           ))}
         </div>
-        <a className="booking-page__tailor" href="/#contact">
+        <a className="booking-page__tailor" href="/contact.html#contact">
           Need something tailored? Contact the BURDA team <Arrow />
         </a>
       </div>
@@ -429,7 +429,7 @@ function ConfirmationStep({ booking }) {
             <h2>03&nbsp; Journey confirmed</h2>
             <p>Final arrangements are agreed with you directly.</p>
           </article>
-          <a className="button button--primary" href="/#fleet">
+          <a className="button button--primary" href="/fleet.html">
             Explore more journeys <Arrow diagonal />
           </a>
           <a className="booking-page__back" href="/#home">Return to Home <Arrow /></a>
@@ -454,6 +454,7 @@ export function BookingFlow({ step, initialValues, onStepChange }) {
   return (
     <div className="booking-page">
       <SiteHeader
+        active="Booking"
         onBook={(event) => {
           event.preventDefault()
           onStepChange('vehicle')

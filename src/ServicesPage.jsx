@@ -207,10 +207,10 @@ export function ServicesPage() {
           <nav className="footer-navigation" aria-label="Footer navigation">
             <a href="/#home">Home</a>
             <a href="/?page=services">Services</a>
-            <a href="/#fleet">Fleet</a>
-            <a href="/#about">About us</a>
+            <a href="/fleet.html">Fleet</a>
+            <a href="/about.html">About us</a>
             <a href="/?booking=vehicle">Booking</a>
-            <a href="/#contact">Contact</a>
+            <a href="/contact.html">Contact</a>
             <a href="/?admin=overview">Operations preview · demo</a>
           </nav>
           <p className="copyright">© BURDA Car Rentals &amp; Logistics. All rights reserved.</p>
