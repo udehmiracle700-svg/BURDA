@@ -4,10 +4,10 @@ import './SiteHeader.css'
 const links = [
   { label: 'Home', href: '/#home' },
   { label: 'Services', href: '/?page=services' },
-  { label: 'Fleet', href: '/#fleet' },
-  { label: 'About us', href: '/#about' },
+  { label: 'Fleet', href: '/fleet.html' },
+  { label: 'About us', href: '/about.html' },
   { label: 'Booking', href: '/?booking=vehicle' },
-  { label: 'Contact', href: '/#contact' },
+  { label: 'Contact', href: '/contact.html' },
 ]
 
 export function SiteHeader({ active = 'Home', onBook }) {

@@ -1,0 +1,753 @@
+.subpage {
+  min-height: 100vh;
+  background: #070809;
+  color: #ededf0;
+  --subpage-orange: #ff681c;
+  --subpage-muted: #a4a5ad;
+  --subpage-panel: #15161a;
+}
+
+.subpage-width {
+  width: min(1296px, calc(100% - 120px));
+  margin-inline: auto;
+}
+
+.subpage-header {
+  position: relative;
+  z-index: 5;
+  background: #050607;
+}
+
+.subpage-header__inner {
+  display: flex;
+  min-height: 86px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.subpage-brand {
+  display: inline-flex;
+  width: 104px;
+  flex: 0 0 104px;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.subpage-brand img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  mix-blend-mode: screen;
+}
+
+.subpage-navigation {
+  display: flex;
+  align-items: center;
+  gap: 29px;
+  margin-left: auto;
+  margin-right: 35px;
+}
+
+.subpage-navigation a,
+.subpage-footer__navigation a {
+  color: #a6a6ad;
+  font-size: 12px;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.subpage-navigation a:hover,
+.subpage-navigation a:focus-visible,
+.subpage-navigation a.is-active,
+.subpage-footer__navigation a:hover,
+.subpage-footer__navigation a:focus-visible {
+  color: var(--subpage-orange);
+}
+
+.subpage-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 0 18px;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.subpage-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 26px rgb(255 104 28 / 18%);
+}
+
+.subpage-button:focus-visible,
+.subpage-menu-toggle:focus-visible {
+  outline: 2px solid #ffc08e;
+  outline-offset: 4px;
+}
+
+.subpage-button--primary {
+  background: var(--subpage-orange);
+  color: #101011;
+}
+
+.subpage-button--primary:hover {
+  background: #ff7b37;
+}
+
+.subpage-header__cta {
+  min-height: 46px;
+  padding-inline: 22px;
+}
+
+.subpage-menu-toggle {
+  display: none;
+}
+
+.subpage-intro {
+  padding-block: 62px 66px;
+  background: #070809;
+}
+
+.subpage-eyebrow {
+  margin: 0 0 18px;
+  color: var(--subpage-orange);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.subpage-intro h1,
+.about-cta h2 {
+  margin: 0;
+  font-size: clamp(36px, 4vw, 52px);
+  font-weight: 650;
+  letter-spacing: -1.2px;
+  line-height: 1.12;
+}
+
+.subpage-intro__copy {
+  max-width: 720px;
+  margin: 19px 0 0;
+  color: var(--subpage-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.fleet-catalog {
+  padding-block: 0 62px;
+  background: #08090a;
+}
+
+.fleet-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 29px;
+  border-bottom: 1px solid #25262b;
+}
+
+.fleet-filters button {
+  position: relative;
+  min-height: 53px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #d5d5d8;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fleet-filters button::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--subpage-orange);
+  content: '';
+  opacity: 0;
+  transform: scaleX(0.6);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.fleet-filters button:hover,
+.fleet-filters button.is-active {
+  color: #fff;
+}
+
+.fleet-filters button.is-active::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.fleet-filters button:focus-visible {
+  outline: 2px solid #ffc08e;
+  outline-offset: 3px;
+}
+
+.fleet-disclaimer {
+  margin: 17px 0 0;
+  color: #85868e;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.fleet-count {
+  margin: 21px 0 0;
+  color: var(--subpage-orange);
+  font-size: 11px;
+}
+
+.subpage-vehicle-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.subpage-vehicle-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #2b2c31;
+  border-radius: 12px;
+  background: #15161a;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.subpage-vehicle-card:hover {
+  border-color: #555056;
+  transform: translateY(-3px);
+}
+
+.subpage-vehicle-card__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.72;
+  object-fit: cover;
+  background: #111;
+}
+
+.subpage-vehicle-card__body {
+  padding: 21px 22px 23px;
+}
+
+.subpage-vehicle-card .subpage-eyebrow {
+  margin-bottom: 11px;
+  font-size: 9px;
+}
+
+.subpage-vehicle-card h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.subpage-vehicle-card__description {
+  min-height: 42px;
+  margin: 10px 0 0;
+  color: var(--subpage-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.subpage-vehicle-card__details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 13px;
+  margin: 17px 0 0;
+  padding: 0;
+  color: #c3c4c9;
+  font-size: 11px;
+  list-style: none;
+}
+
+.subpage-vehicle-card__details li + li::before {
+  margin-right: 13px;
+  color: #676870;
+  content: '/';
+}
+
+.subpage-vehicle-card__rate {
+  margin: 15px 0 0;
+  color: #ededf0;
+  font-size: 12px;
+}
+
+.subpage-vehicle-card .subpage-button {
+  margin-top: 17px;
+  font-size: 11px;
+}
+
+.fleet-help {
+  padding-block: 64px 69px;
+  background: var(--subpage-panel);
+}
+
+.fleet-help h2,
+.about-principles h2,
+.about-team h2 {
+  margin: 0;
+  font-size: clamp(32px, 3.5vw, 43px);
+  font-weight: 620;
+  letter-spacing: -0.8px;
+  line-height: 1.14;
+}
+
+.fleet-help__copy {
+  max-width: 730px;
+  margin: 19px 0 0;
+  color: var(--subpage-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.fleet-help__benefits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 25px 0 22px;
+  padding: 0;
+  color: #b7b8bf;
+  font-size: 12px;
+  list-style: none;
+}
+
+.fleet-help__benefits li::before {
+  margin-right: 10px;
+  color: #e5e5e8;
+  content: '—';
+}
+
+.about-intro {
+  padding-block: 64px 70px;
+}
+
+.about-intro h1 {
+  max-width: 760px;
+}
+
+.about-philosophy {
+  padding-block: 62px;
+  background: var(--subpage-panel);
+}
+
+.about-philosophy__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.98fr);
+  align-items: center;
+  gap: 72px;
+}
+
+.about-philosophy__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.52;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.about-philosophy__copy {
+  padding-block: 10px;
+}
+
+.about-philosophy__copy .subpage-eyebrow {
+  margin-bottom: 15px;
+}
+
+.about-philosophy__copy h2 {
+  margin: 0;
+  font-size: clamp(29px, 3.2vw, 39px);
+  font-weight: 620;
+  letter-spacing: -0.7px;
+  line-height: 1.15;
+}
+
+.about-philosophy__copy > p:not(.subpage-eyebrow) {
+  margin: 17px 0 0;
+  color: #ededf0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.about-philosophy__copy > p.about-philosophy__muted {
+  color: var(--subpage-muted);
+  font-size: 13px;
+}
+
+.about-principles {
+  padding-block: 62px 69px;
+  background: #08090a;
+}
+
+.about-principle-grid,
+.about-team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px;
+  margin-top: 31px;
+}
+
+.about-principle__number {
+  display: block;
+  margin-bottom: 13px;
+  color: var(--subpage-orange);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+}
+
+.about-principle h3,
+.about-team-card h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 550;
+}
+
+.about-principle p,
+.about-team-card p {
+  max-width: 340px;
+  margin: 13px 0 0;
+  color: var(--subpage-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.about-team {
+  padding-block: 62px 68px;
+  background: var(--subpage-panel);
+}
+
+.about-team__intro {
+  margin: 15px 0 0;
+  color: var(--subpage-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.about-team-grid {
+  gap: 22px;
+  margin-top: 27px;
+}
+
+.about-team-card {
+  min-height: 190px;
+  border: 1px solid #2a2b31;
+  border-radius: 11px;
+  padding: 25px 23px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(255 104 28 / 9%), transparent 58%),
+    #111216;
+}
+
+.about-team-card__number {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 23px;
+  border: 1px solid rgb(255 104 28 / 44%);
+  border-radius: 50%;
+  color: var(--subpage-orange);
+  font-size: 11px;
+}
+
+.about-cta {
+  padding-block: 66px 72px;
+  background: #08090a;
+}
+
+.about-cta .subpage-eyebrow {
+  margin-bottom: 18px;
+}
+
+.about-cta > .subpage-width > p:not(.subpage-eyebrow) {
+  margin: 17px 0 0;
+  color: var(--subpage-muted);
+  font-size: 14px;
+}
+
+.about-cta .subpage-button {
+  margin-top: 24px;
+}
+
+.subpage-footer {
+  padding-block: 43px 37px;
+  background: #050607;
+}
+
+.subpage-brand--footer {
+  width: 120px;
+  margin-bottom: 19px;
+}
+
+.subpage-brand--footer img {
+  width: 104px;
+}
+
+.subpage-footer__motto {
+  margin: 0 0 25px;
+  color: #e9e9eb;
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.subpage-footer__navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 27px;
+}
+
+.subpage-footer__navigation a {
+  font-size: 11px;
+}
+
+.subpage-footer__copyright {
+  margin: 24px 0 0;
+  color: #7d7e85;
+  font-size: 9px;
+}
+
+@media (max-width: 900px) {
+  .subpage-width {
+    width: min(100% - 48px, 700px);
+  }
+
+  .subpage-header__inner {
+    min-height: 76px;
+  }
+
+  .subpage-navigation {
+    gap: 17px;
+    margin-right: 18px;
+  }
+
+  .subpage-navigation a {
+    font-size: 11px;
+  }
+
+  .subpage-vehicle-grid {
+    gap: 15px;
+  }
+
+  .subpage-vehicle-card__body {
+    padding-inline: 15px;
+  }
+
+  .subpage-vehicle-card__description {
+    min-height: 58px;
+  }
+
+  .about-philosophy__layout {
+    gap: 38px;
+  }
+}
+
+@media (max-width: 640px) {
+  .subpage-width {
+    width: calc(100% - 40px);
+  }
+
+  .subpage-header__inner {
+    min-height: 72px;
+  }
+
+  .subpage-brand {
+    width: 96px;
+    flex-basis: 96px;
+  }
+
+  .subpage-menu-toggle {
+    display: flex;
+    width: 40px;
+    height: 40px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid #292a30;
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .subpage-menu-toggle span {
+    width: 16px;
+    height: 1px;
+    background: #f1f1f2;
+  }
+
+  .subpage-navigation {
+    position: absolute;
+    top: 72px;
+    right: 0;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    border-top: 1px solid #222328;
+    padding: 8px 20px 16px;
+    background: #08090a;
+  }
+
+  .subpage-navigation--open {
+    display: flex;
+  }
+
+  .subpage-navigation a {
+    padding: 13px 0;
+    font-size: 13px;
+  }
+
+  .subpage-header__cta {
+    display: none;
+  }
+
+  .subpage-intro,
+  .about-intro {
+    padding-block: 47px 50px;
+  }
+
+  .subpage-intro h1,
+  .about-cta h2 {
+    font-size: clamp(34px, 9vw, 43px);
+    letter-spacing: -0.9px;
+  }
+
+  .subpage-intro__copy {
+    margin-top: 16px;
+    font-size: 13px;
+  }
+
+  .fleet-catalog {
+    padding-bottom: 48px;
+  }
+
+  .fleet-filters {
+    gap: 0 22px;
+  }
+
+  .fleet-filters button {
+    min-height: 48px;
+    font-size: 11px;
+  }
+
+  .fleet-disclaimer {
+    max-width: 460px;
+    font-size: 10px;
+  }
+
+  .subpage-vehicle-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 25px;
+  }
+
+  .subpage-vehicle-card__image {
+    aspect-ratio: 1.65;
+  }
+
+  .subpage-vehicle-card__body {
+    padding: 18px 18px 20px;
+  }
+
+  .subpage-vehicle-card__description {
+    min-height: 0;
+  }
+
+  .fleet-help,
+  .about-principles,
+  .about-team,
+  .about-cta {
+    padding-block: 49px 52px;
+  }
+
+  .fleet-help h2,
+  .about-principles h2,
+  .about-team h2 {
+    font-size: 32px;
+    letter-spacing: -0.6px;
+  }
+
+  .fleet-help__copy {
+    font-size: 13px;
+  }
+
+  .fleet-help__benefits {
+    grid-template-columns: 1fr;
+    gap: 13px;
+    margin-block: 22px;
+    font-size: 11px;
+  }
+
+  .about-philosophy {
+    padding-block: 42px;
+  }
+
+  .about-philosophy__layout {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .about-philosophy__copy h2 {
+    font-size: 31px;
+  }
+
+  .about-philosophy__copy > p:not(.subpage-eyebrow) {
+    font-size: 13px;
+  }
+
+  .about-principle-grid,
+  .about-team-grid {
+    grid-template-columns: 1fr;
+    gap: 23px;
+    margin-top: 25px;
+  }
+
+  .about-principle__number {
+    margin-bottom: 10px;
+  }
+
+  .about-principle p,
+  .about-team-card p {
+    margin-top: 8px;
+  }
+
+  .about-team-card {
+    min-height: 0;
+    padding: 21px;
+  }
+
+  .about-team-card__number {
+    margin-bottom: 17px;
+  }
+
+  .subpage-footer {
+    padding-block: 38px 33px;
+  }
+
+  .subpage-footer__navigation {
+    gap: 15px 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subpage *,
+  .subpage *::before,
+  .subpage *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
