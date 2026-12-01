@@ -159,8 +159,8 @@ function App() {
           <nav className={`navigation${menuOpen ? ' navigation--open' : ''}`} aria-label="Main navigation">
             <a className="navigation__active" href="#home" onClick={closeMenu}>Home</a>
             <a href="#services" onClick={closeMenu}>Services</a>
-            <a href="#fleet" onClick={closeMenu}>Fleet</a>
-            <a href="#about" onClick={closeMenu}>About us</a>
+            <a href="/fleet.html" onClick={closeMenu}>Fleet</a>
+            <a href="/about.html" onClick={closeMenu}>About us</a>
             <a href="/contact.html" onClick={closeMenu}>Contact</a>
           </nav>
           <a className="button button--primary header-booking" href="#booking">
@@ -384,8 +384,8 @@ function App() {
           <nav className="footer-navigation" aria-label="Footer navigation">
             <a href="#home">Home</a>
             <a href="#services">Services</a>
-            <a href="#fleet">Fleet</a>
-            <a href="#about">About us</a>
+            <a href="/fleet.html">Fleet</a>
+            <a href="/about.html">About us</a>
             <a href="#booking">Booking</a>
             <a href="/contact.html">Contact</a>
           </nav>
