@@ -18,21 +18,32 @@
 }
 
 .brand {
+  position: relative;
   display: inline-flex;
   width: 104px;
+  height: 54px;
   flex: 0 0 104px;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   color: #f5f5f6;
   line-height: 1;
   text-decoration: none;
 }
 
 .brand__logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: block;
-  width: 100%;
-  height: auto;
+  width: 160px;
+  max-width: none;
+  height: 160px;
   object-fit: contain;
+  transform: translate(-50%, -50%);
+}
+
+.brand__logo--screen {
   mix-blend-mode: screen;
 }
 
@@ -146,45 +157,32 @@
   z-index: 2;
   inset: 0;
   background:
-    linear-gradient(90deg, #070809 0 19%, rgb(7 8 9 / 92%) 27%, rgb(7 8 9 / 67%) 37%, rgb(7 8 9 / 22%) 49%, transparent 61%),
+    linear-gradient(90deg, #070809 0 19%, rgb(7 8 9 / 92%) 27%, rgb(7 8 9 / 67%) 37%, rgb(7 8 9 / 22%) 49%, transparent 61% 83%, rgb(7 8 9 / 30%) 90%, #070809 100%),
     linear-gradient(0deg, #070809 0%, transparent 18%, transparent 84%, rgb(7 8 9 / 16%) 100%);
   content: '';
 }
 
-.hero__artifact-mask {
-  position: absolute;
-  z-index: 1;
-  border-radius: 50%;
-  background: #070809;
-  filter: blur(16px);
-  pointer-events: none;
-}
-
-.hero__artifact-mask--headline {
-  top: 22%;
-  left: 30%;
-  width: 19%;
-  height: 20%;
-}
-
-.hero__artifact-mask--description {
-  top: 58%;
-  left: 30%;
-  width: 20%;
-  height: 20%;
-}
-
-.hero__art img {
+.hero__art .hero__image {
   position: absolute;
   top: 0;
-  right: 0;
-  width: 68%;
+  right: max(0px, calc((100% - 1296px) / 2));
+  width: min(81%, 1050px);
   height: 100%;
   object-fit: cover;
-  object-position: 54% 15%;
+  object-position: center 57%;
   animation:
     hero-image-arrive 1.5s cubic-bezier(0.45, 0, 0.55, 1) both,
     hero-drift 16s ease-in-out 1.5s infinite alternate;
+}
+
+.hero__art .hero__shadow {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
 }
 
 .hero__inner {
@@ -709,11 +707,9 @@
 
 .brand--footer {
   width: 120px;
+  height: 60px;
+  flex-basis: 120px;
   margin-bottom: 23px;
-}
-
-.brand--footer .brand__logo {
-  width: 104px;
 }
 
 .footer-motto {
@@ -753,35 +749,51 @@
 
 @keyframes hero-drift {
   from {
-    transform: scale(1.015) translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.07) translate3d(-1.4%, -0.45%, 0);
+    transform: translate3d(-1.4%, -0.45%, 0);
   }
 }
 
 @keyframes hero-image-arrive {
   from {
     opacity: 0.15;
-    filter: blur(7px);
-    transform: scale(1.09) translate3d(6%, 0, 0);
+    transform: translate3d(5%, 0, 0);
   }
   to {
     opacity: 1;
-    filter: blur(0);
-    transform: scale(1.015) translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-mobile-image-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hero-mobile-image-glow {
+  from {
+    filter: brightness(0.92);
+  }
+  to {
+    filter: brightness(1.06);
   }
 }
 
 @keyframes rise-in {
   from {
     opacity: 0;
-    filter: blur(5px);
     transform: translateY(34px);
   }
   to {
     opacity: 1;
-    filter: blur(0);
     transform: translateY(0);
   }
 }
@@ -812,12 +824,13 @@
     opacity: 0.88;
   }
 
-  .hero__artifact-mask {
-    display: none;
+  .hero__art .hero__image {
+    width: 90%;
+    right: 0;
   }
 
-  .hero__art img {
-    width: 80%;
+  .hero__art .hero__shadow {
+    width: 100%;
   }
 
   .hero__copy {
@@ -928,31 +941,39 @@
   }
 
   .hero {
-    min-height: 590px;
-    align-items: flex-end;
+    min-height: 680px;
+    align-items: flex-start;
   }
 
   .hero__art {
-    inset: 0;
-    opacity: 0.78;
+    inset: auto 0 0;
+    height: 250px;
+    opacity: 1;
   }
 
-  .hero__art img {
+  .hero__art .hero__image {
+    top: auto;
     width: 100%;
+    right: 0;
+    bottom: 0;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    animation:
+      hero-mobile-image-arrive 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both,
+      hero-mobile-image-glow 7s ease-in-out 1.4s infinite alternate;
   }
 
   .hero__art::after {
-    background:
-      linear-gradient(0deg, #070809 3%, rgb(7 8 9 / 92%) 20%, rgb(7 8 9 / 50%) 54%, rgb(7 8 9 / 15%) 100%),
-      linear-gradient(90deg, rgb(7 8 9 / 72%), transparent 85%);
+    background: linear-gradient(0deg, #070809 0%, rgb(7 8 9 / 20%) 8%, transparent 32%);
   }
 
-  .hero__art img {
-    object-position: 59% center;
+  .hero__art .hero__shadow {
+    display: none;
   }
 
   .hero__inner {
-    padding-block: 44px 42px;
+    padding-block: 34px 270px;
     transform: none;
   }
 
@@ -961,8 +982,10 @@
   }
 
   .hero h1 {
-    font-size: clamp(37px, 10.5vw, 46px);
-    letter-spacing: -1.9px;
+    max-width: 240px;
+    font-size: clamp(36px, 10vw, 40px);
+    letter-spacing: -1.6px;
+    line-height: 1.08;
   }
 
   .hero__description {
@@ -971,8 +994,13 @@
   }
 
   .hero__actions {
-    flex-wrap: wrap;
-    gap: 17px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .hero__signature {
+    display: none;
   }
 
   .booking-form {

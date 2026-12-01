@@ -1,0 +1,74 @@
+import { useState } from 'react'
+import './SiteHeader.css'
+
+const links = [
+  { label: 'Home', href: '/#home' },
+  { label: 'Services', href: '/?page=services' },
+  { label: 'Fleet', href: '/#fleet' },
+  { label: 'About us', href: '/#about' },
+  { label: 'Booking', href: '/?booking=vehicle' },
+  { label: 'Contact', href: '/#contact' },
+]
+
+export function SiteHeader({ active = 'Home', onBook }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const handleBook = (event) => {
+    setMenuOpen(false)
+    if (onBook) onBook(event)
+  }
+
+  return (
+    <header className="site-header">
+      <div className="container site-header__inner">
+        <a className="brand" href="/#home" aria-label="BURDA home">
+          <img className="brand__logo" src="/images/burda-logo-header.png" alt="" />
+        </a>
+        <button
+          className="menu-toggle site-menu-toggle"
+          type="button"
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={menuOpen}
+          aria-haspopup="dialog"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span>Menu</span>
+          <span aria-hidden="true">{menuOpen ? '×' : '+'}</span>
+        </button>
+        <nav className="navigation" aria-label="Main navigation">
+          {links.filter((link) => link.label !== 'Booking').map((link) => (
+            <a
+              className={active === link.label ? 'navigation__active' : undefined}
+              href={link.href}
+              key={link.label}
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <a
+          className="button button--primary header-booking"
+          href="/?booking=vehicle"
+          onClick={handleBook}
+        >
+          Book a vehicle <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+      {menuOpen && (
+        <div className="mobile-menu" role="dialog" aria-modal="true" aria-label="BURDA navigation">
+          <button className="mobile-menu__close" type="button" onClick={() => setMenuOpen(false)}>
+            Close ×
+          </button>
+          <p className="eyebrow">BURDA / EXPLORE</p>
+          <nav aria-label="Mobile navigation">
+            {links.map((link) => (
+              <a href={link.href} key={link.label} onClick={() => setMenuOpen(false)}>
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <p className="mobile-menu__motto">Ride safe.<br />Ride BURDA.</p>
+        </div>
+      )}
+    </header>
+  )
+}

@@ -1,29 +1,10 @@
 import { useEffect, useState } from 'react'
+import { AdminPreview } from './AdminPreview'
+import { BookingFlow } from './BookingFlow'
+import { ServicesPage } from './ServicesPage'
+import { SiteHeader } from './SiteHeader'
+import { vehicles } from './data/vehicles'
 import './App.css'
-
-const vehicles = [
-  {
-    name: 'Executive sedan',
-    category: 'EXECUTIVE CLASS',
-    details: '4 passengers  /  2 bags  /  Auto',
-    image: '/images/vehicle-sedan.png',
-    alt: 'Silver executive sedan in a softly lit studio',
-  },
-  {
-    name: 'Premium SUV',
-    category: 'SUV COLLECTION',
-    details: '6 passengers  /  4 bags  /  Auto',
-    image: '/images/vehicle-suv.png',
-    alt: 'Black premium SUV in a softly lit studio',
-  },
-  {
-    name: 'Executive van',
-    category: 'GROUP TRAVEL',
-    details: '7 passengers  /  6 bags  /  Auto',
-    image: '/images/vehicle-van.png',
-    alt: 'Silver executive passenger van in a softly lit studio',
-  },
-]
 
 const services = [
   {
@@ -80,9 +61,11 @@ const questions = [
 ]
 
 function Brand({ footer = false }) {
+  const logo = footer ? '/images/burda-logo-footer.png' : '/images/burda-logo-header.png'
+
   return (
     <a className={`brand${footer ? ' brand--footer' : ''}`} href="#home" aria-label="BURDA home">
-      <img className="brand__logo" src="/images/burda-logo.png" alt="" />
+      <img className={`brand__logo${footer ? ' brand__logo--screen' : ''}`} src={logo} alt="" />
     </a>
   )
 }
@@ -91,15 +74,48 @@ function Arrow({ diagonal = false }) {
   return <span aria-hidden="true">{diagonal ? '↗' : '→'}</span>
 }
 
+function getAppRoute() {
+  const search = new URLSearchParams(window.location.search)
+  const adminSection = search.get('admin')
+  const serviceType = search.get('service')
+
+  if (['overview', 'vehicles', 'bookings'].includes(adminSection)) {
+    return {
+      type: 'admin',
+      section: adminSection,
+      bookingId: search.get('id'),
+      vehicleId: search.get('vehicle'),
+    }
+  }
+
+  if (search.get('page') === 'services') return { type: 'services' }
+
+  const bookingStep = search.get('booking')
+  if (['vehicle', 'pickup', 'customer', 'confirmation'].includes(bookingStep)) {
+    return {
+      type: 'booking',
+      step: bookingStep,
+      initialValues: serviceType ? { serviceType } : {},
+    }
+  }
+
+  return { type: 'home' }
+}
+
 function App() {
-  const [menuOpen, setMenuOpen] = useState(false)
   const [selectedVehicle, setSelectedVehicle] = useState('')
-  const [searchMessage, setSearchMessage] = useState('')
+  const [pickupLocation, setPickupLocation] = useState('')
   const [pickupDate, setPickupDate] = useState('')
   const [returnDate, setReturnDate] = useState('')
   const [dateFields, setDateFields] = useState({ pickup: false, return: false })
+  const [route, setRoute] = useState(getAppRoute)
+  const [bookingDefaults, setBookingDefaults] = useState(
+    () => route.type === 'booking' ? route.initialValues : {},
+  )
 
   useEffect(() => {
+    if (route.type !== 'home') return undefined
+
     const revealItems = document.querySelectorAll('[data-reveal]')
 
     if (!('IntersectionObserver' in window)) {
@@ -121,63 +137,87 @@ function App() {
 
     revealItems.forEach((item) => observer.observe(item))
     return () => observer.disconnect()
+  }, [route.type])
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const nextRoute = getAppRoute()
+      setRoute(nextRoute)
+      if (nextRoute.type === 'booking') setBookingDefaults(nextRoute.initialValues)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  const closeMenu = () => setMenuOpen(false)
+  const navigateBooking = (step, initialValues = {}) => {
+    const nextUrl = new URL(window.location.href)
+    nextUrl.searchParams.set('booking', step)
+    nextUrl.searchParams.delete('page')
+    nextUrl.searchParams.delete('admin')
+    const nextDefaults = {
+      ...(route.type === 'booking' ? bookingDefaults : {}),
+      ...initialValues,
+    }
+    if (nextDefaults.serviceType) nextUrl.searchParams.set('service', nextDefaults.serviceType)
+    else nextUrl.searchParams.delete('service')
+    nextUrl.hash = ''
+    window.history.pushState({ bookingStep: step }, '', nextUrl)
+    setBookingDefaults(nextDefaults)
+    setRoute({ type: 'booking', step, initialValues: nextDefaults })
+    window.scrollTo(0, 0)
+  }
+
+  const handleBookingLink = (event) => {
+    event.preventDefault()
+    navigateBooking('vehicle')
+  }
 
   const handleSearch = (event) => {
     event.preventDefault()
-    setSearchMessage(
-      selectedVehicle
-        ? `${selectedVehicle} selected. Share your journey details to request a booking.`
-        : 'Choose the vehicle that suits your journey below.',
-    )
-    document.querySelector('#fleet')?.scrollIntoView({ behavior: 'smooth' })
+    navigateBooking(selectedVehicle ? 'pickup' : 'vehicle', {
+      vehicle: selectedVehicle,
+      pickupLocation,
+      returnLocation: pickupLocation,
+      pickupDate,
+      returnDate,
+    })
   }
 
   const selectVehicle = (name) => {
     setSelectedVehicle(name)
-    setSearchMessage(`${name} selected. Add your journey details to request a booking.`)
-    document.querySelector('#booking')?.scrollIntoView({ behavior: 'smooth' })
+    navigateBooking('pickup', { vehicle: name })
+  }
+
+  if (route.type === 'booking') {
+    return (
+      <BookingFlow
+        initialValues={route.initialValues}
+        onStepChange={navigateBooking}
+        step={route.step}
+      />
+    )
+  }
+
+  if (route.type === 'services') return <ServicesPage />
+  if (route.type === 'admin') {
+    return (
+      <AdminPreview
+        bookingId={route.bookingId}
+        section={route.section}
+        vehicleId={route.vehicleId}
+      />
+    )
   }
 
   return (
     <>
-      <header className="site-header">
-        <div className="container site-header__inner">
-          <Brand />
-          <button
-            className="menu-toggle"
-            type="button"
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span />
-            <span />
-          </button>
-          <nav className={`navigation${menuOpen ? ' navigation--open' : ''}`} aria-label="Main navigation">
-            <a className="navigation__active" href="#home" onClick={closeMenu}>Home</a>
-            <a href="#services" onClick={closeMenu}>Services</a>
-            <a href="#fleet" onClick={closeMenu}>Fleet</a>
-            <a href="#about" onClick={closeMenu}>About us</a>
-            <a href="#contact" onClick={closeMenu}>Contact</a>
-          </nav>
-          <a className="button button--primary header-booking" href="#booking">
-            Book a vehicle <Arrow diagonal />
-          </a>
-        </div>
-      </header>
+      <SiteHeader active="Home" onBook={handleBookingLink} />
 
       <main>
         <section className="hero" id="home">
           <div className="hero__art" aria-hidden="true">
-            <picture>
-              <source media="(max-width: 900px)" srcSet="/images/vehicle-sedan.png" />
-              <img src="/images/hero-car.jpg" alt="" />
-            </picture>
-            <span className="hero__artifact-mask hero__artifact-mask--headline" />
-            <span className="hero__artifact-mask hero__artifact-mask--description" />
+            <img className="hero__image" src="/images/cinematic-executive-sedan.png" alt="" />
+            <img className="hero__shadow" src="/images/cinematic-shadow-blend.png" alt="" />
           </div>
           <div className="container hero__inner">
             <div className="hero__copy">
@@ -190,7 +230,7 @@ function App() {
                 Exceptional cars. Seamless journeys. A new standard of moving with confidence.
               </p>
               <div className="hero__actions">
-                <a className="button button--primary" href="#booking">
+                <a className="button button--primary" href="/?booking=vehicle" onClick={handleBookingLink}>
                   Book your ride <Arrow diagonal />
                 </a>
                 <a className="text-link" href="#fleet">
@@ -211,7 +251,8 @@ function App() {
                   type="text"
                   placeholder="Enter city or airport"
                   aria-label="Pickup location"
-                  onChange={() => setSearchMessage('')}
+                  value={pickupLocation}
+                  onChange={(event) => setPickupLocation(event.target.value)}
                 />
               </label>
               <label className="booking-field">
@@ -246,7 +287,6 @@ function App() {
                 Find your vehicle <Arrow diagonal />
               </button>
             </form>
-            {searchMessage && <p className="booking-message" aria-live="polite">{searchMessage}</p>}
           </div>
         </section>
 
@@ -275,7 +315,7 @@ function App() {
                     <p className="eyebrow">{vehicle.category}</p>
                     <h3>{vehicle.name}</h3>
                     <p className="vehicle-card__details">{vehicle.details}</p>
-                    <p className="vehicle-card__note">Illustrative vehicle · quote on request</p>
+                    <p className="vehicle-card__note">{vehicle.rate} · sample rate</p>
                     <button
                       className="button button--primary button--small"
                       type="button"
@@ -289,7 +329,7 @@ function App() {
                 </article>
               ))}
             </div>
-            <a className="text-link text-link--orange fleet-link" href="#booking">
+            <a className="text-link text-link--orange fleet-link" href="/?booking=vehicle" onClick={handleBookingLink}>
               Discover the full fleet <Arrow />
             </a>
           </div>
@@ -305,7 +345,9 @@ function App() {
                   <span className="service-card__number">{service.number}</span>
                   <h3>{service.title}</h3>
                   <p>{service.description}</p>
-                  <a href="#booking">Explore service <Arrow diagonal /></a>
+                  <a href="/?page=services">
+                    Explore service <Arrow diagonal />
+                  </a>
                 </article>
               ))}
             </div>
@@ -355,7 +397,7 @@ function App() {
             <p className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</p>
             <h2>Ride safe.<br />Ride BURDA.</h2>
             <p>Wherever life takes you next, arrive on your own terms.</p>
-            <a className="button button--primary" href="#booking">
+            <a className="button button--primary" href="/?booking=vehicle" onClick={handleBookingLink}>
               Start your booking <Arrow diagonal />
             </a>
           </div>
@@ -382,12 +424,13 @@ function App() {
           <Brand footer />
           <p className="footer-motto">Ride safe. Ride BURDA.</p>
           <nav className="footer-navigation" aria-label="Footer navigation">
-            <a href="#home">Home</a>
-            <a href="#services">Services</a>
-            <a href="#fleet">Fleet</a>
-            <a href="#about">About us</a>
-            <a href="#booking">Booking</a>
-            <a href="#contact">Contact</a>
+            <a href="/#home">Home</a>
+            <a href="/?page=services">Services</a>
+            <a href="/#fleet">Fleet</a>
+            <a href="/#about">About us</a>
+            <a href="/?booking=vehicle" onClick={handleBookingLink}>Booking</a>
+            <a href="/#contact">Contact</a>
+            <a href="/?admin=overview">Operations preview · demo</a>
           </nav>
           <p className="copyright">© BURDA Car Rentals &amp; Logistics. All rights reserved.</p>
         </div>
