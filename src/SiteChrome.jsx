@@ -30,9 +30,7 @@ export function SiteHeader({ activePage }) {
           aria-controls="subpage-navigation"
           onClick={() => setMenuOpen((open) => !open)}
         >
-          <span />
-          <span />
-          <span />
+          Menu {menuOpen ? '−' : '+'}
         </button>
         <nav
           className={`subpage-navigation${menuOpen ? ' subpage-navigation--open' : ''}`}

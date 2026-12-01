@@ -8,6 +8,7 @@ const vehicles = [
     category: 'EXECUTIVE CLASS',
     group: 'executive',
     details: ['4 passengers', '2 bags', 'Automatic'],
+    sampleRate: '$150 / day · sample rate',
     image: '/images/vehicle-sedan.png',
     alt: 'Silver executive sedan in a softly lit studio',
     description: 'A composed choice for airport transfers, business meetings and city travel.',
@@ -17,6 +18,7 @@ const vehicles = [
     category: 'SUV COLLECTION',
     group: 'suv',
     details: ['6 passengers', '4 bags', 'Automatic'],
+    sampleRate: '$220 / day · sample rate',
     image: '/images/vehicle-suv.png',
     alt: 'Black premium SUV in a softly lit studio',
     description: 'Extra room and a confident ride for longer journeys and weekend escapes.',
@@ -26,6 +28,7 @@ const vehicles = [
     category: 'GROUP TRAVEL',
     group: 'van',
     details: ['7 passengers', '6 bags', 'Automatic'],
+    sampleRate: '$250 / day · sample rate',
     image: '/images/vehicle-van.png',
     alt: 'Silver executive passenger van in a softly lit studio',
     description: 'Comfortable shared travel for families, teams and small groups.',
@@ -62,26 +65,28 @@ function FleetPage() {
 
         <section className="fleet-catalog" aria-label="Browse the vehicle collection">
           <div className="subpage-width">
-            <div className="fleet-filters" aria-label="Filter vehicles">
-              {filters.map((filter) => (
-                <button
-                  className={activeFilter === filter.value ? 'is-active' : ''}
-                  type="button"
-                  aria-pressed={activeFilter === filter.value}
-                  key={filter.value}
-                  onClick={() => setActiveFilter(filter.value)}
-                >
-                  {filter.label}
-                </button>
-              ))}
+            <div className="fleet-filter-panel">
+              <div className="fleet-filters" aria-label="Filter vehicles">
+                {filters.map((filter) => (
+                  <button
+                    className={activeFilter === filter.value ? 'is-active' : ''}
+                    type="button"
+                    aria-pressed={activeFilter === filter.value}
+                    key={filter.value}
+                    onClick={() => setActiveFilter(filter.value)}
+                  >
+                    {filter.label}
+                  </button>
+                ))}
+              </div>
+              <p className="fleet-disclaimer">
+                DESIGN PREVIEW · Vehicles and USD daily rates are illustrative. Availability is
+                confirmed by the BURDA team.
+              </p>
+              <p className="fleet-count" aria-live="polite">
+                Showing {activeFilter === 'all' ? 'all vehicles' : filters.find((filter) => filter.value === activeFilter)?.label.toLowerCase()}
+              </p>
             </div>
-            <p className="fleet-disclaimer">
-              Vehicle specifications are indicative. Availability and tailored quotations are
-              confirmed by the BURDA team.
-            </p>
-            <p className="fleet-count" aria-live="polite">
-              Showing {activeFilter === 'all' ? 'all vehicles' : filters.find((filter) => filter.value === activeFilter)?.label.toLowerCase()}
-            </p>
 
             <div className="subpage-vehicle-grid">
               {visibleVehicles.map((vehicle) => (
@@ -94,9 +99,9 @@ function FleetPage() {
                     <ul className="subpage-vehicle-card__details">
                       {vehicle.details.map((detail) => <li key={detail}>{detail}</li>)}
                     </ul>
-                    <p className="subpage-vehicle-card__rate">Tailored quote on request</p>
+                    <p className="subpage-vehicle-card__rate">{vehicle.sampleRate}</p>
                     <a className="subpage-button subpage-button--primary" href="/contact.html">
-                      Ask about this vehicle <span aria-hidden="true">↗</span>
+                      Select vehicle <span aria-hidden="true">↗</span>
                     </a>
                   </div>
                 </article>
