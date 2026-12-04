@@ -374,7 +374,7 @@ function App() {
           <div className="container difference-layout" data-reveal>
             <img
               className="difference-image"
-              src="/images/vehicle-suv.png"
+              src="/images/feature-suv.jpg"
               alt="Black SUV ready for a comfortable journey"
             />
             <div className="difference-copy">

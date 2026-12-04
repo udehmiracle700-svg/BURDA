@@ -51,14 +51,7 @@
   }
 
   .mobile-menu__close {
-    align-self: flex-start;
-    border: 0;
-    padding: 0;
-    color: #a6a7ad;
-    background: none;
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
+    align-self: flex-end;
   }
 
   .mobile-menu > .eyebrow {

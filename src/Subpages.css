@@ -364,10 +364,16 @@
   gap: 72px;
 }
 
+@media (min-width: 1200px) {
+  .about-philosophy__layout {
+    grid-template-columns: minmax(0, 518px) minmax(0, 1fr);
+  }
+}
+
 .about-philosophy__image {
   display: block;
   width: 100%;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 518 / 364;
   border-radius: 12px;
   background: #111;
   object-fit: cover;

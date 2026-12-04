@@ -166,9 +166,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center 57%;
-  animation:
-    hero-image-arrive 1.5s cubic-bezier(0.45, 0, 0.55, 1) both,
-    hero-drift 16s ease-in-out 1.5s infinite alternate;
+  animation: hero-image-arrive 1.5s ease-out both;
 }
 
 .hero__art .hero__shadow {
@@ -582,12 +580,18 @@
 .difference-image {
   display: block;
   width: 100%;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 518 / 364;
   height: auto;
   border-radius: 10px;
   background: #111;
   object-fit: cover;
   object-position: center;
+}
+
+@media (min-width: 1200px) {
+  .difference-layout {
+    grid-template-columns: minmax(0, 518px) minmax(0, 1fr);
+  }
 }
 
 .difference-copy {
@@ -747,23 +751,12 @@
   transform: translateY(0);
 }
 
-@keyframes hero-drift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-1.4%, -0.45%, 0);
-  }
-}
-
 @keyframes hero-image-arrive {
   from {
     opacity: 0.15;
-    transform: translate3d(5%, 0, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 

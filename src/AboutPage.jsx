@@ -57,7 +57,7 @@ function AboutPage() {
           <div className="subpage-width about-philosophy__layout">
             <img
               className="about-philosophy__image"
-              src="/images/vehicle-suv.png"
+              src="/images/feature-suv.jpg"
               alt="A BURDA vehicle ready for a considered, comfortable journey"
             />
             <div className="about-philosophy__copy">

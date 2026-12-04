@@ -63,8 +63,15 @@ export function SiteHeader({ active = 'Home', onBook }) {
           aria-modal="true"
           aria-label="BURDA navigation"
         >
-          <button className="mobile-menu__close" type="button" onClick={() => setMenuOpen(false)}>
-            Close ×
+          <button
+            className="mobile-menu__close site-menu-toggle site-menu-toggle--open"
+            type="button"
+            aria-label="Close navigation menu"
+            onClick={() => setMenuOpen(false)}
+          >
+            <span />
+            <span />
+            <span />
           </button>
           <p className="eyebrow">BURDA / EXPLORE</p>
           <nav aria-label="Mobile navigation">
