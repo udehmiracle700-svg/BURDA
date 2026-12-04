@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { SiteFooter, SiteHeader } from './SiteChrome'
+import { useScrollReveal } from './useScrollReveal'
 import './Subpages.css'
 
 const vehicles = [
@@ -44,16 +45,18 @@ const filters = [
 
 function FleetPage() {
   const [activeFilter, setActiveFilter] = useState('all')
+  const pageRef = useRef(null)
+  useScrollReveal(pageRef, activeFilter)
   const visibleVehicles = vehicles.filter(
     (vehicle) => activeFilter === 'all' || vehicle.group === activeFilter,
   )
 
   return (
-    <div className="subpage">
+    <div className="subpage" ref={pageRef}>
       <SiteHeader activePage="fleet" />
       <main>
         <section className="subpage-intro" aria-labelledby="fleet-title">
-          <div className="subpage-width">
+          <div className="subpage-width" data-reveal>
             <p className="subpage-eyebrow">THE BURDA COLLECTION</p>
             <h1 id="fleet-title">A class of your own.</h1>
             <p className="subpage-intro__copy">
@@ -65,7 +68,7 @@ function FleetPage() {
 
         <section className="fleet-catalog" aria-label="Browse the vehicle collection">
           <div className="subpage-width">
-            <div className="fleet-filter-panel">
+            <div className="fleet-filter-panel" data-reveal>
               <div className="fleet-filters" aria-label="Filter vehicles">
                 {filters.map((filter) => (
                   <button
@@ -89,8 +92,13 @@ function FleetPage() {
             </div>
 
             <div className="subpage-vehicle-grid">
-              {visibleVehicles.map((vehicle) => (
-                <article className="subpage-vehicle-card" key={vehicle.name}>
+              {visibleVehicles.map((vehicle, index) => (
+                <article
+                  className="subpage-vehicle-card"
+                  data-reveal
+                  key={vehicle.name}
+                  style={{ '--reveal-order': index }}
+                >
                   <img className="subpage-vehicle-card__image" src={vehicle.image} alt={vehicle.alt} />
                   <div className="subpage-vehicle-card__body">
                     <p className="subpage-eyebrow">{vehicle.category}</p>
@@ -111,7 +119,7 @@ function FleetPage() {
         </section>
 
         <section className="fleet-help" aria-labelledby="fleet-help-title">
-          <div className="subpage-width">
+          <div className="subpage-width" data-reveal>
             <p className="subpage-eyebrow">THE RIGHT FIT FOR YOUR JOURNEY</p>
             <h2 id="fleet-help-title">Not sure what to choose?</h2>
             <p className="fleet-help__copy">

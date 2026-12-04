@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { useScrollReveal } from "./useScrollReveal";
 import "./Contact.css";
 
 const contactReasons = [
@@ -46,36 +47,7 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [formMessage, setFormMessage] = useState("");
 
-  useEffect(() => {
-    const site = siteRef.current;
-    if (!site) return;
-
-    const revealTargets = site.querySelectorAll<HTMLElement>("[data-reveal]");
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
-      revealTargets.forEach((target) => target.classList.add("is-visible"));
-      return;
-    }
-
-    site.classList.add("has-scroll-reveal");
-    const observer = new IntersectionObserver(
-      (entries, currentObserver) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            currentObserver.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -24px 0px" },
-    );
-
-    revealTargets.forEach((target) => observer.observe(target));
-    return () => {
-      observer.disconnect();
-      site.classList.remove("has-scroll-reveal");
-    };
-  }, []);
+  useScrollReveal(siteRef);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

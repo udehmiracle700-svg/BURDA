@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SiteHeader } from './SiteHeader'
+import { useScrollReveal } from './useScrollReveal'
 import './ServicesPage.css'
 
 const services = [
@@ -111,12 +112,14 @@ function InquiryPreview({ onClose }) {
 
 export function ServicesPage() {
   const [inquiryOpen, setInquiryOpen] = useState(false)
+  const pageRef = useRef(null)
+  useScrollReveal(pageRef)
 
   return (
-    <div className="services-page">
+    <div className="services-page" ref={pageRef}>
       <SiteHeader active="Services" />
       <main>
-        <section className="container services-hero">
+        <section className="container services-hero" data-reveal>
           <p className="eyebrow">PURPOSEFUL TRAVEL. EXCEPTIONAL SERVICE.</p>
           <h1>Every journey.<br /><span>Considered.</span></h1>
           <p className="services-hero__intro">
@@ -127,8 +130,14 @@ export function ServicesPage() {
         <section className="services-catalog" id="services">
           <div className="container">
             <div className="services-page-grid">
-              {services.map((service) => (
-                <article className="services-page-card" id={service.id} key={service.id}>
+              {services.map((service, index) => (
+                <article
+                  className="services-page-card"
+                  data-reveal
+                  id={service.id}
+                  key={service.id}
+                  style={{ '--reveal-order': index }}
+                >
                   <div className="services-page-card__top">
                     <span>{service.number}</span>
                   </div>
@@ -147,13 +156,13 @@ export function ServicesPage() {
         </section>
 
         <section className="container services-business">
-          <div className="services-business__image">
+          <div className="services-business__image" data-reveal>
             <img
               src="/images/executive-group-transport.png"
               alt="Silver executive passenger van for group transport"
             />
           </div>
-          <div className="services-business__copy">
+          <div className="services-business__copy" data-reveal>
             <p className="eyebrow">YOUR BUSINESS. IN MOTION.</p>
             <h2>A smarter way<br />to move your team.</h2>
             <p>
@@ -168,14 +177,19 @@ export function ServicesPage() {
         <section className="services-process">
           <div className="container">
             <div className="services-section-heading">
-              <div>
+              <div data-reveal>
                 <p className="eyebrow">TAILORED, NOT COMPLICATED.</p>
                 <h2>Tell us the plan.<br />We’ll help you move.</h2>
               </div>
             </div>
             <div className="services-process-grid">
-              {processSteps.map((step) => (
-                <article className="services-process-card" key={step.number}>
+              {processSteps.map((step, index) => (
+                <article
+                  className="services-process-card"
+                  data-reveal
+                  key={step.number}
+                  style={{ '--reveal-order': index }}
+                >
                   <span>{step.number}</span>
                   <h3>{step.title}</h3>
                   <p>{step.description}</p>
@@ -186,7 +200,7 @@ export function ServicesPage() {
         </section>
 
         <section className="services-closing">
-          <div className="container">
+          <div className="container" data-reveal>
             <p className="eyebrow">WHATEVER THE OCCASION</p>
             <h2>Let’s get you there.</h2>
             <p>Your next journey deserves a little more consideration.</p>

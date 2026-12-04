@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { SiteFooter, SiteHeader } from './SiteChrome'
+import { useScrollReveal } from './useScrollReveal'
 import './Subpages.css'
 
 const principles = [
@@ -38,12 +40,15 @@ const teamRoles = [
 ]
 
 function AboutPage() {
+  const pageRef = useRef(null)
+  useScrollReveal(pageRef)
+
   return (
-    <div className="subpage">
+    <div className="subpage" ref={pageRef}>
       <SiteHeader activePage="about" />
       <main>
         <section className="subpage-intro about-intro" aria-labelledby="about-title">
-          <div className="subpage-width">
+          <div className="subpage-width" data-reveal>
             <p className="subpage-eyebrow">CONFIDENCE IN EVERY MILE</p>
             <h1 id="about-title">Built around the journey.<br />Driven by people.</h1>
             <p className="subpage-intro__copy">
@@ -54,7 +59,7 @@ function AboutPage() {
         </section>
 
         <section className="about-philosophy" aria-labelledby="philosophy-title">
-          <div className="subpage-width about-philosophy__layout">
+          <div className="subpage-width about-philosophy__layout" data-reveal>
             <img
               className="about-philosophy__image"
               src="/images/feature-suv.jpg"
@@ -80,8 +85,13 @@ function AboutPage() {
             <p className="subpage-eyebrow">THE STANDARD WE WORK TOWARDS</p>
             <h2 id="principles-title">Not just the destination.<br />The details.</h2>
             <div className="about-principle-grid">
-              {principles.map((principle) => (
-                <article className="about-principle" key={principle.number}>
+              {principles.map((principle, index) => (
+                <article
+                  className="about-principle"
+                  data-reveal
+                  key={principle.number}
+                  style={{ '--reveal-order': index }}
+                >
                   <span className="about-principle__number">{principle.number}</span>
                   <h3>{principle.title}</h3>
                   <p>{principle.description}</p>
@@ -99,8 +109,13 @@ function AboutPage() {
               Every journey is supported by people who keep the details in view.
             </p>
             <div className="about-team-grid">
-              {teamRoles.map((role) => (
-                <article className="about-team-card" key={role.number}>
+              {teamRoles.map((role, index) => (
+                <article
+                  className="about-team-card"
+                  data-reveal
+                  key={role.number}
+                  style={{ '--reveal-order': index }}
+                >
                   <span className="about-team-card__number">{role.number}</span>
                   <h3>{role.title}</h3>
                   <p>{role.description}</p>
@@ -111,7 +126,7 @@ function AboutPage() {
         </section>
 
         <section className="about-cta">
-          <div className="subpage-width">
+          <div className="subpage-width" data-reveal>
             <p className="subpage-eyebrow">LET’S MOVE FORWARD</p>
             <h2>Ride safe. Ride BURDA.</h2>
             <p>Experience a more considered way to travel.</p>

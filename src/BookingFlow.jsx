@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { vehicles } from './data/vehicles'
 import { SiteHeader } from './SiteHeader'
+import { useScrollReveal } from './useScrollReveal'
 import './BookingFlow.css'
 
 const steps = [
@@ -125,7 +126,7 @@ function BookingFooter() {
 function VehicleStep({ booking, onChoose }) {
   return (
     <>
-      <div className="container booking-page__intro">
+      <div className="container booking-page__intro" data-reveal>
         <p className="eyebrow">YOUR NEXT JOURNEY, SIMPLIFIED</p>
         <h1>Choose your vehicle.</h1>
         <BookingProgress activeStep="vehicle" />
@@ -135,10 +136,12 @@ function VehicleStep({ booking, onChoose }) {
       </div>
       <div className="container booking-page__vehicles">
         <div className="booking-vehicle-grid">
-          {vehicles.map((vehicle) => (
+          {vehicles.map((vehicle, index) => (
             <article
               className={`booking-vehicle${booking.vehicle === vehicle.name ? ' is-selected' : ''}`}
+              data-reveal
               key={vehicle.name}
+              style={{ '--reveal-order': index }}
             >
               <img src={vehicle.image} alt={vehicle.alt} />
               <div className="booking-vehicle__body">
@@ -157,7 +160,7 @@ function VehicleStep({ booking, onChoose }) {
             </article>
           ))}
         </div>
-        <a className="booking-page__tailor" href="/contact.html#contact">
+        <a className="booking-page__tailor" data-reveal href="/contact.html#contact">
           Need something tailored? Contact the BURDA team <Arrow />
         </a>
       </div>
@@ -185,7 +188,7 @@ function PickupStep({ booking, onChange, onNext, onBack }) {
 
   return (
     <>
-      <div className="container booking-page__intro">
+      <div className="container booking-page__intro" data-reveal>
         <p className="eyebrow">YOUR NEXT JOURNEY, SIMPLIFIED</p>
         <h1>Set the journey details.</h1>
         <BookingProgress activeStep="pickup" />
@@ -193,7 +196,7 @@ function PickupStep({ booking, onChange, onNext, onBack }) {
           DESIGN PREVIEW · Sample journey details. No live reservation or payment.
         </p>
       </div>
-      <div className="container booking-page__layout">
+      <div className="container booking-page__layout" data-reveal>
         <form className="booking-form-page" onSubmit={handleSubmit}>
           <h2>Where are we taking you?</h2>
           <div className="booking-fields-grid">
@@ -314,7 +317,7 @@ function CustomerStep({ booking, onChange, onNext, onBack }) {
 
   return (
     <>
-      <div className="container booking-page__intro">
+      <div className="container booking-page__intro" data-reveal>
         <p className="eyebrow">YOUR NEXT JOURNEY, SIMPLIFIED</p>
         <h1>Make it personal.</h1>
         <BookingProgress activeStep="customer" />
@@ -322,7 +325,7 @@ function CustomerStep({ booking, onChange, onNext, onBack }) {
           DESIGN PREVIEW · Sample journey details. No live reservation or payment.
         </p>
       </div>
-      <div className="container booking-page__layout booking-page__layout--customer">
+      <div className="container booking-page__layout booking-page__layout--customer" data-reveal>
         <form className="booking-form-page" id="customer-details-form" onSubmit={handleSubmit}>
           <h2>Who’s making the journey?</h2>
           <div className="booking-fields-grid">
@@ -404,7 +407,7 @@ function CustomerStep({ booking, onChange, onNext, onBack }) {
 
 function ConfirmationStep({ booking }) {
   return (
-    <div className="container booking-confirmation">
+    <div className="container booking-confirmation" data-reveal>
       <p className="eyebrow">BOOKING REQUEST PREVIEW</p>
       <h1>Your next journey<br />starts here.</h1>
       <p className="booking-confirmation__status">
@@ -417,15 +420,15 @@ function ConfirmationStep({ booking }) {
         <BookingSummary booking={booking} />
         <div className="booking-confirmation__steps">
           <p className="eyebrow">DEMO REFERENCE · BRD-1042</p>
-          <article>
+          <article data-reveal style={{ '--reveal-order': 0 }}>
             <h2>01&nbsp; Request reviewed</h2>
             <p>The team checks your dates, route and selected vehicle.</p>
           </article>
-          <article>
+          <article data-reveal style={{ '--reveal-order': 1 }}>
             <h2>02&nbsp; Quotation shared</h2>
             <p>You receive availability details and a tailored quotation.</p>
           </article>
-          <article>
+          <article data-reveal style={{ '--reveal-order': 2 }}>
             <h2>03&nbsp; Journey confirmed</h2>
             <p>Final arrangements are agreed with you directly.</p>
           </article>
@@ -441,6 +444,8 @@ function ConfirmationStep({ booking }) {
 
 export function BookingFlow({ step, initialValues, onStepChange }) {
   const [booking, setBooking] = useState(() => ({ ...initialBooking, ...initialValues }))
+  const pageRef = useRef(null)
+  useScrollReveal(pageRef, step)
 
   const updateBooking = (event) => {
     const { name, value } = event.target
@@ -452,7 +457,7 @@ export function BookingFlow({ step, initialValues, onStepChange }) {
   }
 
   return (
-    <div className="booking-page">
+    <div className="booking-page" ref={pageRef}>
       <SiteHeader
         active="Booking"
         onBook={(event) => {

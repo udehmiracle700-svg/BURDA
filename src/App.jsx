@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AdminPreview } from './AdminPreview'
 import { BookingFlow } from './BookingFlow'
 import { ServicesPage } from './ServicesPage'
 import { SiteHeader } from './SiteHeader'
+import { useScrollReveal } from './useScrollReveal'
 import { vehicles } from './data/vehicles'
 import './App.css'
 
@@ -109,35 +110,12 @@ function App() {
   const [returnDate, setReturnDate] = useState('')
   const [dateFields, setDateFields] = useState({ pickup: false, return: false })
   const [route, setRoute] = useState(getAppRoute)
+  const pageRef = useRef(null)
   const [bookingDefaults, setBookingDefaults] = useState(
     () => route.type === 'booking' ? route.initialValues : {},
   )
 
-  useEffect(() => {
-    if (route.type !== 'home') return undefined
-
-    const revealItems = document.querySelectorAll('[data-reveal]')
-
-    if (!('IntersectionObserver' in window)) {
-      revealItems.forEach((item) => item.classList.add('is-visible'))
-      return undefined
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible')
-            observer.unobserve(entry.target)
-          }
-        })
-      },
-      { threshold: 0.14 },
-    )
-
-    revealItems.forEach((item) => observer.observe(item))
-    return () => observer.disconnect()
-  }, [route.type])
+  useScrollReveal(pageRef, route.type)
 
   useEffect(() => {
     const handlePopState = () => {
@@ -213,7 +191,7 @@ function App() {
     <>
       <SiteHeader active="Home" onBook={handleBookingLink} />
 
-      <main>
+      <main ref={pageRef}>
         <section className="hero" id="home">
           <div className="hero__art" aria-hidden="true">
             <img className="hero__image" src="/images/cinematic-executive-sedan.png" alt="" />

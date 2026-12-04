@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { demoBookings, demoVehicleStatuses } from './data/adminDemo'
 import { vehicles } from './data/vehicles'
+import { useScrollReveal } from './useScrollReveal'
 import './AdminPreview.css'
 
 const navigation = [
@@ -16,7 +17,7 @@ function routeFor(section, extras = {}) {
 
 function DemoNotice() {
   return (
-    <aside className="admin-demo-notice">
+    <aside className="admin-demo-notice" data-reveal>
       <span className="admin-demo-notice__mark" aria-hidden="true">i</span>
       <p><strong>Design preview.</strong> Sample data only — no live backend is connected. Changes made here are not saved or sent.</p>
     </aside>
@@ -86,7 +87,7 @@ function AdminTopbar({ section }) {
 
 function PageHeading({ eyebrow, title, mobileTitle, description, action, className = '' }) {
   return (
-    <div className={`admin-page-heading ${className}`}>
+    <div className={`admin-page-heading ${className}`} data-reveal>
       <div>
         <p className="eyebrow">{eyebrow}</p>
         <h1>
@@ -114,11 +115,13 @@ function BookingRows({ statuses = {}, compact = false, selectedId }) {
           <span>REQUEST</span><span>VEHICLE &amp; ROUTE</span><span>DATES</span><span>STATUS</span><span>VALUE</span><span />
         </div>
       )}
-      {rows.map((booking) => (
+      {rows.map((booking, index) => (
         <a
           className={`admin-booking-row${booking.id === selectedId ? ' admin-booking-row--selected' : ''}`}
+          data-reveal
           href={routeFor('bookings', { id: booking.id })}
           key={booking.id}
+          style={{ '--reveal-order': index }}
         >
           <span className="admin-booking-row__request">
             <strong>{booking.customer}</strong>
@@ -155,14 +158,19 @@ function OverviewPage() {
       />
       <DemoNotice />
       <div className="admin-metrics">
-        {metrics.map((metric) => (
-          <article className="admin-metric" key={metric.label}>
+        {metrics.map((metric, index) => (
+          <article
+            className="admin-metric"
+            data-reveal
+            key={metric.label}
+            style={{ '--reveal-order': index }}
+          >
             <p>{metric.label}</p>
             <strong>{metric.value}</strong>
           </article>
         ))}
       </div>
-      <section className="admin-panel admin-recent-panel">
+      <section className="admin-panel admin-recent-panel" data-reveal>
         <div className="admin-panel__heading">
           <div>
             <p className="eyebrow">SAMPLE DATA</p>
@@ -173,7 +181,7 @@ function OverviewPage() {
         <BookingRows compact />
       </section>
       <div className="admin-overview-bottom">
-        <section className="admin-readiness">
+        <section className="admin-readiness" data-reveal>
           <p className="eyebrow">FLEET READINESS</p>
           <h2>Fleet readiness</h2>
           <dl>
@@ -185,7 +193,7 @@ function OverviewPage() {
             ))}
           </dl>
         </section>
-        <section className="admin-keep-moving">
+        <section className="admin-keep-moving" data-reveal>
           <h2>Keep things moving.</h2>
           <a className="button button--primary" href={routeFor('vehicles')}>
             Manage vehicles <span aria-hidden="true">↗</span>
@@ -198,7 +206,7 @@ function OverviewPage() {
   )
 }
 
-function VehicleCard({ vehicle, status, selected, preview }) {
+function VehicleCard({ vehicle, status, selected, preview, index }) {
   const name = preview?.name || vehicle.name
   const rate = preview?.rate ? `$${preview.rate} / day` : vehicle.rate
   const displayedStatus = preview?.availability || status
@@ -206,8 +214,10 @@ function VehicleCard({ vehicle, status, selected, preview }) {
   return (
     <a
       className={`admin-vehicle-card${selected ? ' is-selected' : ''}`}
+      data-reveal
       href={routeFor('vehicles', { vehicle: vehicle.name })}
       aria-current={selected ? 'true' : undefined}
+      style={{ '--reveal-order': index }}
     >
       <img src={vehicle.image} alt="" />
       <span className="admin-vehicle-card__body">
@@ -261,12 +271,12 @@ function VehiclesPage({ vehicleId }) {
         mobileTitle="Your fleet. Under control."
       />
       <DemoNotice />
-      <div className="admin-vehicle-section-heading">
+      <div className="admin-vehicle-section-heading" data-reveal>
         <h2>Your vehicles</h2>
         <p>Select a vehicle to update its rate and availability.</p>
       </div>
       <div className="admin-vehicles-layout">
-        <section className="admin-panel admin-inventory">
+        <section className="admin-panel admin-inventory" data-reveal>
           <div className="admin-panel__heading">
             <div>
               <p className="eyebrow">FLEET OVERVIEW</p>
@@ -275,18 +285,19 @@ function VehiclesPage({ vehicleId }) {
             <span className="admin-small-note">Sample inventory</span>
           </div>
           <div className="admin-vehicle-list">
-            {vehicles.map((vehicle) => (
+            {vehicles.map((vehicle, index) => (
               <VehicleCard
                 key={vehicle.name}
                 selected={vehicle.name === selectedVehicle.name}
                 status={demoVehicleStatuses[vehicle.name] || 'Available'}
                 preview={vehicle.name === selectedVehicle.name ? previewVehicle : null}
+                index={index}
                 vehicle={vehicle}
               />
             ))}
           </div>
         </section>
-        <section className="admin-panel admin-vehicle-editor" id="vehicle-editor">
+        <section className="admin-panel admin-vehicle-editor" data-reveal id="vehicle-editor">
           <div className="admin-panel__heading">
             <div>
               <p className="eyebrow">SAMPLE VEHICLE</p>
@@ -349,7 +360,7 @@ function BookingsPage({ bookingId }) {
       />
       <DemoNotice />
       <div className="admin-bookings-layout">
-        <section className="admin-panel admin-bookings-panel">
+        <section className="admin-panel admin-bookings-panel" data-reveal>
           <div className="admin-panel__heading">
             <div>
               <h2>Recent bookings</h2>
@@ -359,7 +370,7 @@ function BookingsPage({ bookingId }) {
           </div>
           <BookingRows selectedId={selectedBooking.id} statuses={statuses} />
         </section>
-        <section className="admin-panel admin-selected-booking">
+        <section className="admin-panel admin-selected-booking" data-reveal>
           <div className="admin-selected-booking__details">
             <div className="admin-panel__heading">
               <div>
@@ -399,8 +410,11 @@ function BookingsPage({ bookingId }) {
 }
 
 export function AdminPreview({ section, bookingId, vehicleId }) {
+  const pageRef = useRef(null)
+  useScrollReveal(pageRef, `${section}:${bookingId}:${vehicleId}`)
+
   return (
-    <div className="admin-app">
+    <div className="admin-app" ref={pageRef}>
       <AdminNavigation section={section} />
       <div className="admin-main">
         <AdminTopbar section={section} />
