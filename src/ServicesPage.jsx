@@ -201,7 +201,7 @@ export function ServicesPage() {
       <footer className="site-footer services-page__footer">
         <div className="container">
           <a className="brand brand--footer" href="/#home" aria-label="BURDA home">
-            <img className="brand__logo brand__logo--screen" src="/images/burda-logo.png" alt="" />
+            <img className="brand__logo" src="/images/burda-logo.png" alt="" />
           </a>
           <p className="footer-motto">Ride safe. Ride BURDA.</p>
           <nav className="footer-navigation" aria-label="Footer navigation">

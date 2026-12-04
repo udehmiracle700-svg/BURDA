@@ -65,7 +65,7 @@ function Brand({ footer = false }) {
 
   return (
     <a className={`brand${footer ? ' brand--footer' : ''}`} href="#home" aria-label="BURDA home">
-      <img className={`brand__logo${footer ? ' brand__logo--screen' : ''}`} src={logo} alt="" />
+      <img className="brand__logo" src={logo} alt="" />
     </a>
   )
 }

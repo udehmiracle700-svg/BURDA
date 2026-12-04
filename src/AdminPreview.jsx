@@ -28,7 +28,7 @@ function AdminNavigation({ section }) {
     <>
       <aside className="admin-sidebar">
         <a className="admin-brand" href="/?admin=overview" aria-label="BURDA operations preview">
-          <img src="/images/burda-logo-header.png" alt="" />
+          <img src="/images/burda-logo.png" alt="" />
         </a>
         <p className="admin-sidebar__label">OPERATIONS STUDIO</p>
         <nav className="admin-sidebar__nav" aria-label="Admin preview navigation">
