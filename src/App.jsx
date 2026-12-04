@@ -61,7 +61,7 @@ const questions = [
 ]
 
 function Brand({ footer = false }) {
-  const logo = footer ? '/images/burda-logo-footer.png' : '/images/burda-logo-header.png'
+  const logo = '/images/burda-logo.png'
 
   return (
     <a className={`brand${footer ? ' brand--footer' : ''}`} href="#home" aria-label="BURDA home">

@@ -20,7 +20,7 @@ export function SiteHeader({ activePage }) {
     <header className="subpage-header">
       <div className="subpage-width subpage-header__inner">
         <a className="subpage-brand" href="/#home" aria-label="BURDA home">
-          <img src="/images/burda-logo-header.png" alt="" />
+          <img src="/images/burda-logo.png" alt="" />
         </a>
         <button
           className={`subpage-menu-toggle${menuOpen ? ' subpage-menu-toggle--open' : ''}`}
@@ -30,7 +30,9 @@ export function SiteHeader({ activePage }) {
           aria-controls="subpage-navigation"
           onClick={() => setMenuOpen((open) => !open)}
         >
-          Menu {menuOpen ? '−' : '+'}
+          <span />
+          <span />
+          <span />
         </button>
         <nav
           className={`subpage-navigation${menuOpen ? ' subpage-navigation--open' : ''}`}
@@ -65,7 +67,7 @@ export function SiteFooter() {
     <footer className="subpage-footer">
       <div className="subpage-width">
         <a className="subpage-brand subpage-brand--footer" href="/#home" aria-label="BURDA home">
-          <img src="/images/burda-logo-footer.png" alt="" />
+          <img src="/images/burda-logo.png" alt="" />
         </a>
         <p className="subpage-footer__motto">Ride safe. Ride BURDA.</p>
         <nav className="subpage-footer__navigation" aria-label="Footer navigation">

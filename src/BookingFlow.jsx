@@ -105,7 +105,7 @@ function BookingFooter() {
     <footer className="site-footer booking-page__footer">
       <div className="container">
         <a className="brand brand--footer" href="/#home" aria-label="BURDA home">
-          <img className="brand__logo brand__logo--screen" src="/images/burda-logo-footer.png" alt="" />
+          <img className="brand__logo brand__logo--screen" src="/images/burda-logo.png" alt="" />
         </a>
         <p className="footer-motto">Ride safe. Ride BURDA.</p>
         <nav className="footer-navigation" aria-label="Footer navigation">

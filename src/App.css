@@ -43,7 +43,17 @@
   transform: translate(-50%, -50%);
 }
 
+.brand__logo:not(.brand__logo--screen) {
+  width: 100px;
+  max-width: 100%;
+  height: auto;
+  mix-blend-mode: screen;
+}
+
 .brand__logo--screen {
+  width: 100px;
+  max-width: 100%;
+  height: auto;
   mix-blend-mode: screen;
 }
 

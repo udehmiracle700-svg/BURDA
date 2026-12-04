@@ -21,7 +21,7 @@ export function SiteHeader({ active = 'Home', onBook }) {
     <header className="site-header">
       <div className="container site-header__inner">
         <a className="brand" href="/#home" aria-label="BURDA home">
-          <img className="brand__logo" src="/images/burda-logo-header.png" alt="" />
+          <img className="brand__logo" src="/images/burda-logo.png" alt="" />
         </a>
         <button
           className={`menu-toggle site-menu-toggle${menuOpen ? ' site-menu-toggle--open' : ''}`}
