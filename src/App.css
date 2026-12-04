@@ -70,6 +70,10 @@
   color: var(--orange);
 }
 
+.navigation__mobile-only {
+  display: none;
+}
+
 .button {
   display: inline-flex;
   min-height: 42px;
@@ -872,6 +876,12 @@
     height: 72px;
   }
 
+  .site-header__inner {
+    height: auto;
+    min-height: 72px;
+    flex-wrap: wrap;
+  }
+
   .brand {
     transform: scale(0.92);
     transform-origin: left center;
@@ -898,18 +908,16 @@
   }
 
   .navigation {
-    position: absolute;
-    top: 72px;
-    right: 0;
-    left: 0;
     display: none;
+    width: calc(100% + 40px);
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    margin: 0;
-    border-top: 1px solid #222328;
-    padding: 8px 20px 16px;
-    background: #08090a;
+    order: 4;
+    margin: 0 -20px;
+    border-top: 1px solid #1d1d1f;
+    padding: 8px 20px 18px;
+    background: #000;
   }
 
   .navigation--open {
@@ -919,6 +927,10 @@
   .navigation a {
     padding: 13px 0;
     font-size: 13px;
+  }
+
+  .navigation .navigation__mobile-only {
+    display: block;
   }
 
   .header-booking {

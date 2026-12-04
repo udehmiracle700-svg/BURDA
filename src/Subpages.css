@@ -579,8 +579,13 @@
     width: calc(100% - 40px);
   }
 
+  .subpage-header {
+    height: 72px;
+  }
+
   .subpage-header__inner {
     min-height: 72px;
+    flex-wrap: wrap;
   }
 
   .subpage-brand {
@@ -624,18 +629,16 @@
   }
 
   .subpage-navigation {
-    position: absolute;
-    top: 72px;
-    right: 0;
-    left: 0;
     display: none;
+    width: calc(100% + 40px);
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    margin: 0;
-    border-top: 1px solid #222328;
-    padding: 8px 20px 16px;
-    background: #08090a;
+    order: 4;
+    margin: 0 -20px;
+    border-top: 1px solid #1d1d1f;
+    padding: 8px 20px 18px;
+    background: #000;
   }
 
   .subpage-navigation--open {
