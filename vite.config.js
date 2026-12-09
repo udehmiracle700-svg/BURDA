@@ -7,6 +7,14 @@ const root = fileURLToPath(new URL('.', import.meta.url))
 
 export default defineConfig({
   plugins: [react()],
+  server: {
+    proxy: {
+      '/api': {
+        target: `http://127.0.0.1:${process.env.BURDA_API_PORT || 3001}`,
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     rollupOptions: {
       input: {
@@ -14,6 +22,8 @@ export default defineConfig({
         contact: resolve(root, 'contact.html'),
         fleet: resolve(root, 'fleet.html'),
         about: resolve(root, 'about.html'),
+        register: resolve(root, 'register.html'),
+        login: resolve(root, 'login.html'),
       },
     },
   },

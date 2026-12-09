@@ -73,10 +73,6 @@
   color: var(--subpage-orange);
 }
 
-.subpage-navigation__mobile-only {
-  display: none;
-}
-
 .subpage-button {
   display: inline-flex;
   min-height: 44px;
@@ -463,13 +459,26 @@
 }
 
 .about-team-card {
+  overflow: hidden;
   min-height: 190px;
   border: 1px solid #2a2b31;
   border-radius: 11px;
-  padding: 25px 23px;
+  padding: 0;
   background:
     radial-gradient(ellipse at 100% 0%, rgb(255 104 28 / 9%), transparent 58%),
     #111216;
+}
+
+.about-team-card__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 410 / 441;
+  background: #111;
+  object-fit: cover;
+}
+
+.about-team-card__content {
+  padding: 21px 23px 23px;
 }
 
 .about-team-card__number {
@@ -478,7 +487,7 @@
   height: 38px;
   align-items: center;
   justify-content: center;
-  margin-bottom: 23px;
+  margin-bottom: 16px;
   border: 1px solid rgb(255 104 28 / 44%);
   border-radius: 50%;
   color: var(--subpage-orange);
@@ -651,10 +660,6 @@
     font-size: 13px;
   }
 
-  .subpage-navigation .subpage-navigation__mobile-only {
-    display: block;
-  }
-
   .subpage-header__cta {
     display: none;
   }
@@ -794,7 +799,11 @@
 
   .about-team-card {
     min-height: 0;
-    padding: 21px;
+    padding: 0;
+  }
+
+  .about-team-card__content {
+    padding: 19px 20px 21px;
   }
 
   .about-team-card__number {

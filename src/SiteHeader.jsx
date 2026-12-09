@@ -6,7 +6,6 @@ const links = [
   { label: 'Services', href: '/?page=services' },
   { label: 'Fleet', href: '/fleet.html' },
   { label: 'About us', href: '/about.html' },
-  { label: 'Booking', href: '/?booking=vehicle' },
   { label: 'Contact', href: '/contact.html' },
 ]
 
@@ -44,7 +43,6 @@ export function SiteHeader({ active = 'Home', onBook }) {
             <a
               className={[
                 active === link.label ? 'navigation__active' : '',
-                link.label === 'Booking' ? 'navigation__mobile-only' : '',
               ].filter(Boolean).join(' ') || undefined}
               aria-current={active === link.label ? 'page' : undefined}
               href={link.href}
@@ -57,7 +55,7 @@ export function SiteHeader({ active = 'Home', onBook }) {
         </nav>
         <a
           className="button button--primary header-booking"
-          href="/?booking=vehicle"
+          href="/?booking=access"
           onClick={handleBook}
         >
           Book a vehicle <span aria-hidden="true">↗</span>

@@ -76,10 +76,6 @@
   color: var(--color-orange);
 }
 
-.primary-navigation__mobile-only {
-  display: none;
-}
-
 .button {
   display: inline-flex;
   min-height: 42px;
@@ -652,10 +648,6 @@
   .primary-navigation a {
     padding: 13px 0;
     font-size: 13px;
-  }
-
-  .primary-navigation .primary-navigation__mobile-only {
-    display: block;
   }
 
   .header-cta {

@@ -9,13 +9,19 @@ npm install
 npm run dev
 ```
 
-Create a production build with `npm run build` and run the linter with `npm run lint`.
+The development command starts the Vite site and the account/booking API. Open the Vite URL printed in the terminal; the API listens at `http://127.0.0.1:3001/api`.
 
-The contact page is available at `/contact.html`, the fleet page at `/fleet.html`, and the about page at `/about.html`.
+Create a production build with `npm run build`, then serve the built site and API together with `npm start`. The API listens on `PORT` (default `3001`) and stores account and booking records in `data/burda.sqlite`. Set `HOST=0.0.0.0` when the deployment platform needs an externally reachable listener, and set `BURDA_DATA_DIR` to persistent storage. Production deployments must use HTTPS so session cookies are secure.
 
-## Booking preview
+Run the API tests with `npm test` and the linter with `npm run lint`. Node.js 22.5 or later is required.
 
-Homepage booking actions open a three-step vehicle, journey and customer-details preview. Submitting the preview only displays a confirmation mockup; it does not send or store a booking.
+The contact page is available at `/contact.html`, the fleet page at `/fleet.html`, the about page at `/about.html`, the registration page at `/register.html`, and the login page at `/login.html`.
+
+## Accounts and bookings
+
+Booking actions open the account-choice screen. Sign-up creates a persistent account and signs the user in; login accepts the account phone number and password. Passwords are stored as salted scrypt hashes, and the server issues an HTTP-only session cookie.
+
+Signed-in customers can submit booking requests. Requests are stored with a `Received` status and can be reviewed from the application database; submitting a request does not itself confirm vehicle availability or collect payment.
 
 ## Services and operations previews
 

@@ -70,10 +70,6 @@
   color: var(--orange);
 }
 
-.navigation__mobile-only {
-  display: none;
-}
-
 .button {
   display: inline-flex;
   min-height: 42px;
@@ -916,10 +912,6 @@
   .navigation a {
     padding: 13px 0;
     font-size: 13px;
-  }
-
-  .navigation .navigation__mobile-only {
-    display: block;
   }
 
   .header-booking {

@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { vehicles } from './data/vehicles'
+import { apiRequest } from './data/api'
 import { SiteHeader } from './SiteHeader'
 import { useScrollReveal } from './useScrollReveal'
 import './BookingFlow.css'
@@ -10,7 +11,9 @@ const steps = [
   { id: 'customer', label: 'Your details' },
 ]
 
-const today = new Date().toISOString().slice(0, 10)
+const localToday = new Date()
+localToday.setMinutes(localToday.getMinutes() - localToday.getTimezoneOffset())
+const today = localToday.toISOString().slice(0, 10)
 
 const initialBooking = {
   vehicle: '',
@@ -76,7 +79,7 @@ function BookingSummary({ booking }) {
       <dl>
         <div>
           <dt>SERVICE</dt>
-          <dd>{booking.serviceType} · sample itinerary</dd>
+          <dd>{booking.serviceType}</dd>
         </div>
         <div>
           <dt>PICKUP</dt>
@@ -88,15 +91,10 @@ function BookingSummary({ booking }) {
         </div>
         <div>
           <dt>QUOTATION</dt>
-          <dd>
-            {selectedVehicle ? `Sample rate ${selectedVehicle.rate} · ` : ''}
-            Final price follows availability review
-          </dd>
+          <dd>Price confirmed after availability review</dd>
         </div>
       </dl>
-      <p className="booking-summary__note">
-        No payment is collected in this design preview. Sample details are for demonstration only.
-      </p>
+      <p className="booking-summary__note">Our team will confirm availability and pricing before your journey is confirmed.</p>
     </aside>
   )
 }
@@ -114,7 +112,7 @@ function BookingFooter() {
           <a href="/?page=services">Services</a>
           <a href="/fleet.html">Fleet</a>
           <a href="/about.html">About us</a>
-          <a href="/?booking=vehicle">Booking</a>
+          <a href="/?booking=access">Start your booking</a>
           <a href="/contact.html">Contact</a>
         </nav>
         <p className="copyright">© BURDA Car Rentals &amp; Logistics. All rights reserved.</p>
@@ -130,9 +128,6 @@ function VehicleStep({ booking, onChoose }) {
         <p className="eyebrow">YOUR NEXT JOURNEY, SIMPLIFIED</p>
         <h1>Choose your vehicle.</h1>
         <BookingProgress activeStep="vehicle" />
-        <p className="booking-page__disclaimer">
-          DESIGN PREVIEW · Sample journey details. No live reservation or payment.
-        </p>
       </div>
       <div className="container booking-page__vehicles">
         <div className="booking-vehicle-grid">
@@ -148,7 +143,7 @@ function VehicleStep({ booking, onChoose }) {
                 <p className="eyebrow">{vehicle.category}</p>
                 <h2>{vehicle.name}</h2>
                 <p className="booking-vehicle__details">{vehicle.details}</p>
-                <p className="booking-vehicle__rate">{vehicle.rate} · sample rate</p>
+                <p className="booking-vehicle__rate">Price confirmed after availability review</p>
                 <button
                   className="button button--primary"
                   type="button"
@@ -192,9 +187,6 @@ function PickupStep({ booking, onChange, onNext, onBack }) {
         <p className="eyebrow">YOUR NEXT JOURNEY, SIMPLIFIED</p>
         <h1>Set the journey details.</h1>
         <BookingProgress activeStep="pickup" />
-        <p className="booking-page__disclaimer">
-          DESIGN PREVIEW · Sample journey details. No live reservation or payment.
-        </p>
       </div>
       <div className="container booking-page__layout" data-reveal>
         <form className="booking-form-page" onSubmit={handleSubmit}>
@@ -206,7 +198,7 @@ function PickupStep({ booking, onChange, onNext, onBack }) {
                 autoComplete="street-address"
                 name="pickupLocation"
                 onChange={onChange}
-                placeholder="City airport · sample location"
+                placeholder="Airport or city"
                 required
                 value={booking.pickupLocation}
               />
@@ -309,7 +301,7 @@ function PickupStep({ booking, onChange, onNext, onBack }) {
   )
 }
 
-function CustomerStep({ booking, onChange, onNext, onBack }) {
+function CustomerStep({ booking, onChange, onNext, onBack, error, isSubmitting }) {
   const handleSubmit = (event) => {
     event.preventDefault()
     onNext()
@@ -321,9 +313,6 @@ function CustomerStep({ booking, onChange, onNext, onBack }) {
         <p className="eyebrow">YOUR NEXT JOURNEY, SIMPLIFIED</p>
         <h1>Make it personal.</h1>
         <BookingProgress activeStep="customer" />
-        <p className="booking-page__disclaimer">
-          DESIGN PREVIEW · Sample journey details. No live reservation or payment.
-        </p>
       </div>
       <div className="container booking-page__layout booking-page__layout--customer" data-reveal>
         <form className="booking-form-page" id="customer-details-form" onSubmit={handleSubmit}>
@@ -335,8 +324,9 @@ function CustomerStep({ booking, onChange, onNext, onBack }) {
                 autoComplete="name"
                 name="fullName"
                 onChange={onChange}
-                placeholder="Alex Morgan · sample"
+                placeholder="Your full name"
                 required
+                readOnly
                 value={booking.fullName}
               />
             </label>
@@ -348,6 +338,7 @@ function CustomerStep({ booking, onChange, onNext, onBack }) {
                 onChange={onChange}
                 placeholder="alex@example.com"
                 required
+                readOnly
                 type="email"
                 value={booking.email}
               />
@@ -360,6 +351,7 @@ function CustomerStep({ booking, onChange, onNext, onBack }) {
                 onChange={onChange}
                 placeholder="Add your country code and number"
                 required
+                readOnly
                 type="tel"
                 value={booking.phone}
               />
@@ -383,18 +375,19 @@ function CustomerStep({ booking, onChange, onNext, onBack }) {
               />
             </label>
           </div>
-          <div className="booking-preview-note">
+          <div className="booking-customer-note">
             <h3>Anything else we should know?</h3>
-            <p>Add flight details or any specific requirements when submitting your live booking request.</p>
+            <p>Add flight details or any specific requirements for your journey.</p>
           </div>
           <p className="booking-form-page__privacy">
-            By continuing, you acknowledge this preview does not submit or store personal information.
+            We’ll use your account contact details to respond to this request.
           </p>
+          {error && <p className="booking-form-page__error" role="alert">{error}</p>}
         </form>
         <BookingSummary booking={booking} />
         <div className="booking-form-page__actions">
-          <button className="button button--primary" form="customer-details-form" type="submit">
-            Send booking request <Arrow diagonal />
+          <button className="button button--primary" disabled={isSubmitting} form="customer-details-form" type="submit">
+            {isSubmitting ? 'Sending request...' : 'Send booking request'} <Arrow diagonal />
           </button>
           <button className="booking-page__back" onClick={onBack} type="button">
             ← Back to pickup details
@@ -408,29 +401,29 @@ function CustomerStep({ booking, onChange, onNext, onBack }) {
 function ConfirmationStep({ booking }) {
   return (
     <div className="container booking-confirmation" data-reveal>
-      <p className="eyebrow">BOOKING REQUEST PREVIEW</p>
-      <h1>Your next journey<br />starts here.</h1>
+      <p className="eyebrow">REQUEST RECEIVED</p>
+      <h1>Thank you,<br />{booking.fullName.split(' ')[0]}.</h1>
       <p className="booking-confirmation__status">
-        Preview complete — no booking has been submitted.
+        Your booking request has been received.
       </p>
       <p className="booking-confirmation__description">
-        On the live website, the BURDA team would review your request, confirm availability and share a final quotation before your reservation is confirmed.
+        Our team will review availability and contact you with the next steps before your journey is confirmed.
       </p>
       <div className="booking-confirmation__content">
         <BookingSummary booking={booking} />
         <div className="booking-confirmation__steps">
-          <p className="eyebrow">DEMO REFERENCE · BRD-1042</p>
+          <p className="eyebrow">REQUEST NUMBER · {booking.bookingId}</p>
           <article data-reveal style={{ '--reveal-order': 0 }}>
             <h2>01&nbsp; Request reviewed</h2>
-            <p>The team checks your dates, route and selected vehicle.</p>
+            <p>We review your dates, route and selected vehicle.</p>
           </article>
           <article data-reveal style={{ '--reveal-order': 1 }}>
             <h2>02&nbsp; Quotation shared</h2>
-            <p>You receive availability details and a tailored quotation.</p>
+            <p>We’ll share availability details and a tailored quotation.</p>
           </article>
           <article data-reveal style={{ '--reveal-order': 2 }}>
             <h2>03&nbsp; Journey confirmed</h2>
-            <p>Final arrangements are agreed with you directly.</p>
+            <p>Your journey is confirmed once you approve the arrangements.</p>
           </article>
           <a className="button button--primary" href="/fleet.html">
             Explore more journeys <Arrow diagonal />
@@ -446,6 +439,27 @@ export function BookingFlow({ step, initialValues, onStepChange }) {
   const [booking, setBooking] = useState(() => ({ ...initialBooking, ...initialValues }))
   const pageRef = useRef(null)
   useScrollReveal(pageRef, step)
+  const [submissionError, setSubmissionError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (step !== 'confirmation' || !booking.bookingId) return undefined
+
+    let active = true
+    apiRequest(`/bookings/${encodeURIComponent(booking.bookingId)}`)
+      .then(({ booking: savedBooking }) => {
+        if (active) setBooking((current) => ({ ...current, ...savedBooking }))
+      })
+      .catch((error) => {
+        if (active) {
+          setSubmissionError(error instanceof Error ? error.message : 'The booking request could not be loaded.')
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [step, booking.bookingId])
 
   const updateBooking = (event) => {
     const { name, value } = event.target
@@ -455,6 +469,30 @@ export function BookingFlow({ step, initialValues, onStepChange }) {
     setBooking((current) => ({ ...current, vehicle: name }))
     onStepChange('pickup', { vehicle: name })
   }
+  const submitBooking = async () => {
+    setSubmissionError('')
+    setIsSubmitting(true)
+    try {
+      const { booking: savedBooking } = await apiRequest('/bookings', {
+        method: 'POST',
+        body: {
+          ...booking,
+          pickupOffsetMinutes: new Date(`${booking.pickupDate}T${booking.pickupTime}`).getTimezoneOffset(),
+          returnOffsetMinutes: new Date(`${booking.returnDate}T${booking.returnTime}`).getTimezoneOffset(),
+        },
+      })
+      setBooking((current) => ({ ...current, bookingId: savedBooking.id }))
+      onStepChange('confirmation', { bookingId: savedBooking.id })
+    } catch (error) {
+      if (error.status === 401) {
+        window.location.assign('/?booking=access')
+        return
+      }
+      setSubmissionError(error instanceof Error ? error.message : 'Your request could not be sent.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
     <div className="booking-page" ref={pageRef}>
@@ -462,7 +500,7 @@ export function BookingFlow({ step, initialValues, onStepChange }) {
         active="Booking"
         onBook={(event) => {
           event.preventDefault()
-          onStepChange('vehicle')
+          onStepChange('access')
         }}
       />
       <main className="booking-page__main">
@@ -480,7 +518,9 @@ export function BookingFlow({ step, initialValues, onStepChange }) {
             booking={booking}
             onBack={() => onStepChange('pickup')}
             onChange={updateBooking}
-            onNext={() => onStepChange('confirmation')}
+            onNext={submitBooking}
+            error={submissionError}
+            isSubmitting={isSubmitting}
           />
         )}
         {step === 'confirmation' && <ConfirmationStep booking={booking} />}

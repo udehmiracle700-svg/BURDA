@@ -84,10 +84,9 @@ function App() {
             <a href="/?page=services" onClick={closeMenu}>Services</a>
             <a href="/fleet.html" onClick={closeMenu}>Fleet</a>
             <a href="/about.html" onClick={closeMenu}>About us</a>
-            <a className="primary-navigation__mobile-only" href="/?booking=vehicle" onClick={closeMenu}>Booking</a>
             <a className="navigation-contact" href="#contact" aria-current="page" onClick={closeMenu}>Contact</a>
           </nav>
-          <a className="button header-cta" href="/?booking=vehicle">Book a vehicle <span aria-hidden="true">↗</span></a>
+          <a className="button header-cta" href="/?booking=access">Book a vehicle <span aria-hidden="true">↗</span></a>
         </div>
       </header>
 
@@ -180,7 +179,6 @@ function App() {
             <a href="/?page=services">Services</a>
             <a href="/fleet.html">Fleet</a>
             <a href="/about.html">About us</a>
-            <a href="/?booking=vehicle">Booking</a>
             <a href="#contact">Contact</a>
           </nav>
           <p className="copyright">© BURDA Car Rentals &amp; Logistics. All rights reserved.</p>

@@ -145,7 +145,7 @@ export function ServicesPage() {
                   <p>{service.description}</p>
                   <div className="services-page-card__footer">
                     <span>{service.detail}</span>
-                    <a href={`/?booking=vehicle&service=${encodeURIComponent(service.serviceType)}`}>
+                    <a href={`/?booking=access&service=${encodeURIComponent(service.serviceType)}`}>
                       Plan this journey <Arrow diagonal />
                     </a>
                   </div>
@@ -204,7 +204,7 @@ export function ServicesPage() {
             <p className="eyebrow">WHATEVER THE OCCASION</p>
             <h2>Let’s get you there.</h2>
             <p>Your next journey deserves a little more consideration.</p>
-            <a className="button button--primary" href="/?booking=vehicle">
+            <a className="button button--primary" href="/?booking=access">
               Start a booking <Arrow diagonal />
             </a>
             <span className="services-closing__note">Design preview · No live reservation or payment</span>
@@ -223,7 +223,7 @@ export function ServicesPage() {
             <a href="/?page=services">Services</a>
             <a href="/fleet.html">Fleet</a>
             <a href="/about.html">About us</a>
-            <a href="/?booking=vehicle">Booking</a>
+            <a href="/?booking=access">Start your booking</a>
             <a href="/contact.html">Contact</a>
             <a href="/?admin=overview">Operations preview · demo</a>
           </nav>

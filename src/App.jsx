@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { AdminPreview } from './AdminPreview'
+import { BookingAccess, BookingAuthCheck } from './AccountFlow'
 import { BookingFlow } from './BookingFlow'
 import { ServicesPage } from './ServicesPage'
 import { SiteHeader } from './SiteHeader'
 import { useScrollReveal } from './useScrollReveal'
+import { apiRequest } from './data/api'
 import { vehicles } from './data/vehicles'
 import './App.css'
 
@@ -94,8 +96,18 @@ function getAppRoute() {
   const bookingStep = search.get('booking')
   if (['vehicle', 'pickup', 'customer', 'confirmation'].includes(bookingStep)) {
     return {
-      type: 'booking',
+      type: 'booking-auth-check',
       step: bookingStep,
+      initialValues: {
+        ...(serviceType ? { serviceType } : {}),
+        ...(search.get('id') ? { bookingId: search.get('id') } : {}),
+      },
+    }
+  }
+
+  if (bookingStep === 'access') {
+    return {
+      type: 'booking-access',
       initialValues: serviceType ? { serviceType } : {},
     }
   }
@@ -118,6 +130,46 @@ function App() {
   useScrollReveal(pageRef, route.type)
 
   useEffect(() => {
+    if (route.type !== 'booking-auth-check') return undefined
+
+    let active = true
+    apiRequest('/auth/me')
+      .then(({ user }) => {
+        if (!active) return
+        setRoute({
+          type: 'booking',
+          step: route.step,
+          initialValues: {
+            ...route.initialValues,
+            fullName: `${user.firstName} ${user.lastName}`,
+            email: user.email,
+            phone: user.phone,
+          },
+        })
+      })
+      .catch((error) => {
+        if (!active) return
+        const accessUrl = new URL(window.location.href)
+        accessUrl.searchParams.set('booking', 'access')
+        accessUrl.searchParams.delete('id')
+        accessUrl.searchParams.delete('page')
+        accessUrl.searchParams.delete('admin')
+        window.history.replaceState(null, '', accessUrl)
+        setRoute({
+          type: 'booking-access',
+          initialValues: route.initialValues,
+          initialMessage: error.status === 401
+            ? ''
+            : 'We could not verify your account. Please try again.',
+        })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [route.type, route.step, route.initialValues])
+
+  useEffect(() => {
     const handlePopState = () => {
       const nextRoute = getAppRoute()
       setRoute(nextRoute)
@@ -138,21 +190,30 @@ function App() {
     }
     if (nextDefaults.serviceType) nextUrl.searchParams.set('service', nextDefaults.serviceType)
     else nextUrl.searchParams.delete('service')
+    if (step === 'confirmation' && nextDefaults.bookingId) {
+      nextUrl.searchParams.set('id', nextDefaults.bookingId)
+    } else {
+      nextUrl.searchParams.delete('id')
+    }
     nextUrl.hash = ''
     window.history.pushState({ bookingStep: step }, '', nextUrl)
     setBookingDefaults(nextDefaults)
-    setRoute({ type: 'booking', step, initialValues: nextDefaults })
+    setRoute(
+      step === 'access'
+        ? { type: 'booking-access', initialValues: nextDefaults }
+        : { type: 'booking', step, initialValues: nextDefaults },
+    )
     window.scrollTo(0, 0)
   }
 
   const handleBookingLink = (event) => {
     event.preventDefault()
-    navigateBooking('vehicle')
+    navigateBooking('access')
   }
 
   const handleSearch = (event) => {
     event.preventDefault()
-    navigateBooking(selectedVehicle ? 'pickup' : 'vehicle', {
+    navigateBooking('access', {
       vehicle: selectedVehicle,
       pickupLocation,
       returnLocation: pickupLocation,
@@ -163,7 +224,7 @@ function App() {
 
   const selectVehicle = (name) => {
     setSelectedVehicle(name)
-    navigateBooking('pickup', { vehicle: name })
+    navigateBooking('access', { vehicle: name })
   }
 
   if (route.type === 'booking') {
@@ -174,6 +235,19 @@ function App() {
         step={route.step}
       />
     )
+  }
+
+  if (route.type === 'booking-access') {
+    return (
+      <BookingAccess
+        initialMessage={route.initialMessage}
+        serviceType={route.initialValues.serviceType}
+      />
+    )
+  }
+
+  if (route.type === 'booking-auth-check') {
+    return <BookingAuthCheck />
   }
 
   if (route.type === 'services') return <ServicesPage />
@@ -208,7 +282,7 @@ function App() {
                 Exceptional cars. Seamless journeys. A new standard of moving with confidence.
               </p>
               <div className="hero__actions">
-                <a className="button button--primary" href="/?booking=vehicle" onClick={handleBookingLink}>
+                <a className="button button--primary" href="/?booking=access" onClick={handleBookingLink}>
                   Book your ride <Arrow diagonal />
                 </a>
                 <a className="text-link" href="/fleet.html">
@@ -375,7 +449,7 @@ function App() {
             <p className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</p>
             <h2>Ride safe.<br />Ride BURDA.</h2>
             <p>Wherever life takes you next, arrive on your own terms.</p>
-            <a className="button button--primary" href="/?booking=vehicle" onClick={handleBookingLink}>
+            <a className="button button--primary" href="/?booking=access" onClick={handleBookingLink}>
               Start your booking <Arrow diagonal />
             </a>
           </div>
@@ -406,7 +480,7 @@ function App() {
             <a href="/?page=services">Services</a>
             <a href="/fleet.html">Fleet</a>
             <a href="/about.html">About us</a>
-            <a href="/?booking=vehicle" onClick={handleBookingLink}>Booking</a>
+            <a href="/?booking=access" onClick={handleBookingLink}>Start your booking</a>
             <a href="/contact.html">Contact</a>
             <a href="/?admin=overview">Operations preview · demo</a>
           </nav>

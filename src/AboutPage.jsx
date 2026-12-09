@@ -116,9 +116,17 @@ function AboutPage() {
                   key={role.number}
                   style={{ '--reveal-order': index }}
                 >
-                  <span className="about-team-card__number">{role.number}</span>
-                  <h3>{role.title}</h3>
-                  <p>{role.description}</p>
+                  <img
+                    className="about-team-card__image"
+                    src={`/images/team-${role.number}.png`}
+                    alt={`Portrait representing the ${role.title.toLowerCase()} team`}
+                    loading="lazy"
+                  />
+                  <div className="about-team-card__content">
+                    <span className="about-team-card__number">{role.number}</span>
+                    <h3>{role.title}</h3>
+                    <p>{role.description}</p>
+                  </div>
                 </article>
               ))}
             </div>
@@ -130,7 +138,7 @@ function AboutPage() {
             <p className="subpage-eyebrow">LET’S MOVE FORWARD</p>
             <h2>Ride safe. Ride BURDA.</h2>
             <p>Experience a more considered way to travel.</p>
-            <a className="subpage-button subpage-button--primary" href="/?booking=vehicle">
+            <a className="subpage-button subpage-button--primary" href="/?booking=access">
               Plan your next journey <span aria-hidden="true">↗</span>
             </a>
           </div>

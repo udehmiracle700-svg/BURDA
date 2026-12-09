@@ -52,12 +52,6 @@
   color: var(--orange);
 }
 
-.booking-page__disclaimer {
-  margin: 28px 0 0;
-  color: #9c9da4;
-  font-size: 10px;
-}
-
 .booking-page__vehicles {
   margin-top: 109px;
 }
@@ -299,7 +293,7 @@
   line-height: 1.5;
 }
 
-.booking-preview-note {
+.booking-customer-note {
   margin-top: 27px;
   border-radius: 11px;
   padding: 22px 20px;

@@ -5,7 +5,6 @@ const navigation = [
   { label: 'Services', href: '/?page=services', page: 'services' },
   { label: 'Fleet', href: '/fleet.html', page: 'fleet' },
   { label: 'About us', href: '/about.html', page: 'about' },
-  { label: 'Booking', href: '/?booking=vehicle', page: 'booking', mobileOnly: true },
   { label: 'Contact', href: '/contact.html' },
 ]
 
@@ -43,7 +42,6 @@ export function SiteHeader({ activePage }) {
             <a
               className={[
                 item.page === activePage ? 'is-active' : '',
-                item.mobileOnly ? 'subpage-navigation__mobile-only' : '',
               ].filter(Boolean).join(' ') || undefined}
               href={item.href}
               aria-current={item.page === activePage ? 'page' : undefined}
@@ -54,7 +52,7 @@ export function SiteHeader({ activePage }) {
             </a>
           ))}
         </nav>
-        <a className="subpage-button subpage-button--primary subpage-header__cta" href="/?booking=vehicle">
+        <a className="subpage-button subpage-button--primary subpage-header__cta" href="/?booking=access">
           Book a vehicle <span aria-hidden="true">↗</span>
         </a>
       </div>
