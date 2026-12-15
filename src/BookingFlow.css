@@ -52,6 +52,12 @@
   color: var(--orange);
 }
 
+.booking-page__disclaimer {
+  margin: 28px 0 0;
+  color: #9c9da4;
+  font-size: 10px;
+}
+
 .booking-page__vehicles {
   margin-top: 109px;
 }
@@ -111,6 +117,10 @@
   margin: 17px 0 0;
   color: #ededf0;
   font-size: 14px;
+}
+
+.booking-vehicle__availability {
+  margin: 9px 0 0;
 }
 
 .booking-vehicle .button {
@@ -293,21 +303,21 @@
   line-height: 1.5;
 }
 
-.booking-customer-note {
+.booking-request-note {
   margin-top: 27px;
   border-radius: 11px;
   padding: 22px 20px;
   background: #141519;
 }
 
-.booking-preview-note h3 {
+.booking-request-note h3 {
   margin: 0;
   color: #ededf0;
   font-size: 17px;
   font-weight: 550;
 }
 
-.booking-preview-note p {
+.booking-request-note p {
   margin: 16px 0 0;
   color: #a2a3aa;
   font-size: 13px;
@@ -315,10 +325,21 @@
 }
 
 .booking-form-page__privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
   margin: 28px 0 0;
   color: #a2a3aa;
   font-size: 12px;
   line-height: 1.5;
+}
+
+.booking-form-page__privacy input {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  margin: 2px 0 0;
+  accent-color: var(--orange);
 }
 
 .booking-confirmation {
@@ -392,10 +413,6 @@
   display: flex;
   width: fit-content;
   margin-top: 27px;
-}
-
-.booking-page__footer {
-  margin-top: 0;
 }
 
 @media (max-width: 900px) {
@@ -543,11 +560,6 @@
     font-size: 14px;
   }
 
-  .booking-page__footer .footer-navigation {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 15px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

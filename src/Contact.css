@@ -12,8 +12,7 @@
 .header-inner,
 .intro-inner,
 .contact-grid,
-.clarity-inner,
-.footer-inner {
+.clarity-inner {
   width: min(var(--content-width), calc(100% - 120px));
   margin: 0 auto;
 }
@@ -59,16 +58,14 @@
   margin-right: 35px;
 }
 
-.primary-navigation a,
-.footer-navigation a {
+.primary-navigation a {
   color: #a6a6ad;
   font-size: var(--font-size-navigation);
   text-decoration: none;
   transition: color 180ms ease;
 }
 
-.primary-navigation a:hover,
-.footer-navigation a:hover {
+.primary-navigation a:hover {
   color: #fff;
 }
 
@@ -195,22 +192,23 @@
   line-height: 1.55;
 }
 
-.pending-details {
-  margin: 26px 0 0;
-  color: var(--color-orange);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.4;
-  text-transform: uppercase;
+.contact-direct-details {
+  display: grid;
+  gap: 9px;
+  margin-top: 28px;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1.55;
 }
 
-.pending-details span {
-  display: block;
-  max-width: 330px;
-  margin-top: 3px;
-  font-size: 11px;
-  font-weight: 400;
-  text-transform: none;
+.contact-direct-details a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.contact-direct-details a:hover {
+  color: var(--color-orange);
 }
 
 .inquiry-card {
@@ -290,11 +288,22 @@
   resize: vertical;
 }
 
-.privacy-note {
+.privacy-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
   margin: 20px 0 18px;
   color: var(--color-muted);
   font-size: 11px;
   line-height: 1.55;
+}
+
+.privacy-consent input {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  margin: 1px 0 0;
+  accent-color: var(--orange);
 }
 
 .submit-button {
@@ -303,14 +312,22 @@
   padding: 0 22px;
 }
 
-.preview-note {
+.form-feedback {
   min-height: 14px;
   margin: 16px 0 0;
-  color: #878991;
+  color: #a7d6b7;
   font-size: 11px;
   line-height: 1.4;
 }
 
+.form-feedback:empty {
+  display: none;
+}
+
+.submit-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
 .clarity-section {
   background: #070809;
 }
@@ -345,47 +362,6 @@
   margin-bottom: 9px;
 }
 
-.site-footer {
-  border-top: 1px solid #17181b;
-  background: #050607;
-}
-
-.footer-inner {
-  padding-top: 47px;
-  padding-bottom: 43px;
-}
-
-.brand--footer {
-  width: 120px;
-  height: 60px;
-  min-width: 120px;
-  flex-basis: 120px;
-  margin-bottom: 23px;
-}
-
-.footer-tagline {
-  margin: 0 0 27px;
-  color: #e9e9eb;
-  font-size: 15px;
-  font-weight: 550;
-}
-
-.footer-navigation {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 30px;
-}
-
-.footer-navigation a {
-  font-size: 11px;
-}
-
-.copyright {
-  margin: 25px 0 0;
-  color: #7d7e85;
-  font-size: 9px;
-}
-
 @keyframes rise-in {
   from {
     opacity: 0;
@@ -402,8 +378,7 @@
   .header-inner,
   .intro-inner,
   .contact-grid,
-  .clarity-inner,
-  .footer-inner {
+  .clarity-inner {
     width: calc(100% - 48px);
   }
 
@@ -461,16 +436,6 @@
     line-height: 1.5;
   }
 
-  .pending-details {
-    max-width: 390px;
-    margin-top: 24px;
-    font-size: 12px;
-  }
-
-  .pending-details span {
-    font-size: 12px;
-  }
-
   .inquiry-card {
     padding: 27px 22px 24px;
     border-radius: 14px;
@@ -503,7 +468,7 @@
     font-size: 14px;
   }
 
-  .privacy-note {
+  .privacy-consent {
     margin-top: 20px;
     font-size: 12px;
   }
@@ -514,7 +479,7 @@
     font-size: 14px;
   }
 
-  .preview-note {
+  .form-feedback {
     margin-top: 16px;
     font-size: 11px;
   }
@@ -545,33 +510,13 @@
     line-height: 1.55;
   }
 
-  .footer-inner {
-    padding-top: 47px;
-    padding-bottom: 35px;
-  }
-
-  .footer-tagline {
-    margin-bottom: 27px;
-    font-size: 15px;
-  }
-
-  .footer-navigation {
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .copyright {
-    margin-top: 25px;
-    font-size: 9px;
-  }
 }
 
 @media (max-width: 640px) {
   .header-inner,
   .intro-inner,
   .contact-grid,
-  .clarity-inner,
-  .footer-inner {
+  .clarity-inner {
     width: calc(100% - 40px);
   }
 
@@ -670,8 +615,7 @@
   .header-inner,
   .intro-inner,
   .contact-grid,
-  .clarity-inner,
-  .footer-inner {
+  .clarity-inner {
     width: calc(100% - 64px);
   }
 

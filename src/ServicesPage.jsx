@@ -1,82 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { SiteHeader } from './SiteHeader'
+import { ContentText } from './ContentText'
 import { useScrollReveal } from './useScrollReveal'
+import { useSiteContent } from './siteContentContext'
+import { SiteFooter } from './SiteChrome'
 import './ServicesPage.css'
 
-const services = [
-  {
-    number: '01',
-    id: 'car-rentals',
-    title: 'Car rentals',
-    description: 'Freedom for the way you travel. Choose an executive car, SUV or group vehicle around your itinerary.',
-    detail: 'Daily & extended journeys',
-    serviceType: 'Car rental',
-  },
-  {
-    number: '02',
-    id: 'airport-transfers',
-    title: 'Airport transfers',
-    description: 'Arrivals without the rush. Plan your airport pickup and onward journey in one clear request.',
-    detail: 'Airport pickups & drop-offs',
-    serviceType: 'Airport transfer',
-  },
-  {
-    number: '03',
-    id: 'chauffeur-service',
-    title: 'Chauffeur service',
-    description: 'Stay focused on what matters. Let a professional driver take care of the journey.',
-    detail: 'Business & personal travel',
-    serviceType: 'Chauffeur service',
-  },
-  {
-    number: '04',
-    id: 'corporate-travel',
-    title: 'Corporate travel',
-    description: 'Thoughtful movement for busy teams. Coordinate individual trips and recurring travel needs.',
-    detail: 'Teams & organisations',
-    serviceType: 'Corporate travel',
-  },
-  {
-    number: '05',
-    id: 'events-group-travel',
-    title: 'Events & group travel',
-    description: 'Make every arrival feel organised. Plan transport for special occasions and shared experiences.',
-    detail: 'Occasions & group itineraries',
-    serviceType: 'Events & group travel',
-  },
-  {
-    number: '06',
-    id: 'logistics-solutions',
-    title: 'Logistics solutions',
-    description: 'Practical coordination for your business. Tell us what needs to move and where it needs to go.',
-    detail: 'Tailored transport requests',
-    serviceType: 'Logistics solutions',
-  },
-]
-
-const processSteps = [
-  {
-    number: '01',
-    title: 'Share your itinerary',
-    description: 'Tell us your dates, route, passenger count and service needs.',
-  },
-  {
-    number: '02',
-    title: 'Review your quotation',
-    description: 'The team reviews availability and prepares a tailored response.',
-  },
-  {
-    number: '03',
-    title: 'Confirm the details',
-    description: 'Finalise your arrangements before your journey begins.',
-  },
+const serviceTypes = [
+  'Car rental',
+  'Airport transfer',
+  'Chauffeur service',
+  'Corporate travel',
+  'Events & group travel',
+  'Logistics solutions',
 ]
 
 function Arrow({ diagonal = false }) {
   return <span aria-hidden="true">{diagonal ? '↗' : '→'}</span>
 }
 
-function InquiryPreview({ onClose }) {
+function CorporateInquiryModal({ onClose, copy }) {
+  const [submitting, setSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
+
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') onClose()
@@ -85,6 +32,37 @@ function InquiryPreview({ onClose }) {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [onClose])
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setSubmitting(true)
+    setErrorMessage('')
+    setSuccessMessage('')
+    const form = event.currentTarget
+    const formData = new FormData(form)
+
+    try {
+      const response = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.get('name'),
+          email: formData.get('email'),
+          inquiryType: 'Corporate travel',
+          message: formData.get('message'),
+          privacyConsent: formData.get('privacyConsent') === 'on',
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Your inquiry could not be sent.')
+      setSuccessMessage(`Your inquiry ${result.inquiry.id} has been received.`)
+      form.reset()
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Your inquiry could not be sent.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
     <div className="inquiry-preview-backdrop" onMouseDown={(event) => {
@@ -97,14 +75,35 @@ function InquiryPreview({ onClose }) {
         aria-labelledby="inquiry-preview-title"
         aria-describedby="inquiry-preview-description"
       >
-        <p className="eyebrow">DESIGN PREVIEW</p>
-        <h2 id="inquiry-preview-title">Thanks for exploring BURDA.</h2>
-        <p id="inquiry-preview-description">
-          This preview shows the inquiry experience. No message has been sent. A live contact service still needs to be connected.
-        </p>
-        <button className="button button--primary" onClick={onClose} type="button">
-          Close preview <Arrow />
-        </button>
+        <p className="eyebrow">{copy.eyebrow}</p>
+        <h2 id="inquiry-preview-title">{copy.title}</h2>
+        <p id="inquiry-preview-description">{copy.description}</p>
+        <form className="inquiry-preview__form" onSubmit={handleSubmit}>
+          <label>
+            {copy.nameLabel}
+            <input autoComplete="name" maxLength="120" name="name" required />
+          </label>
+          <label>
+            {copy.emailLabel}
+            <input autoComplete="email" maxLength="254" name="email" required type="email" />
+          </label>
+          <label>
+            {copy.messageLabel}
+            <textarea maxLength="4000" name="message" required rows="4" />
+          </label>
+          <label className="inquiry-preview__consent">
+            <input name="privacyConsent" required type="checkbox" />
+            {copy.consent}
+          </label>
+          {errorMessage && <p className="inquiry-preview__error" role="alert">{errorMessage}</p>}
+          {successMessage && <p className="inquiry-preview__success" role="status">{successMessage}</p>}
+          <div className="inquiry-preview__actions">
+            <button className="button button--primary" disabled={submitting} type="submit">
+              {submitting ? 'Sending…' : copy.submit} <Arrow diagonal />
+            </button>
+            <button className="inquiry-preview__close" onClick={onClose} type="button">Close</button>
+          </div>
+        </form>
       </section>
     </div>
   )
@@ -112,6 +111,7 @@ function InquiryPreview({ onClose }) {
 
 export function ServicesPage() {
   const [inquiryOpen, setInquiryOpen] = useState(false)
+  const { content } = useSiteContent()
   const pageRef = useRef(null)
   useScrollReveal(pageRef)
 
@@ -120,33 +120,31 @@ export function ServicesPage() {
       <SiteHeader active="Services" />
       <main>
         <section className="container services-hero" data-reveal>
-          <p className="eyebrow">PURPOSEFUL TRAVEL. EXCEPTIONAL SERVICE.</p>
-          <h1>Every journey.<br /><span>Considered.</span></h1>
-          <p className="services-hero__intro">
-            From your everyday plans to your most important arrivals, BURDA brings comfort and clarity to the way you move.
-          </p>
+          <p className="eyebrow">{content.services.hero.eyebrow}</p>
+          <h1><ContentText>{content.services.hero.title}</ContentText><br /><span>{content.services.hero.titleAccent}</span></h1>
+          <p className="services-hero__intro">{content.services.hero.description}</p>
         </section>
 
         <section className="services-catalog" id="services">
           <div className="container">
             <div className="services-page-grid">
-              {services.map((service, index) => (
+              {content.services.items.map((service, index) => (
                 <article
                   className="services-page-card"
                   data-reveal
-                  id={service.id}
-                  key={service.id}
+                  id={`service-${index + 1}`}
+                  key={`service-${index}`}
                   style={{ '--reveal-order': index }}
                 >
                   <div className="services-page-card__top">
-                    <span>{service.number}</span>
+                    <span>{String(index + 1).padStart(2, '0')}</span>
                   </div>
                   <h3>{service.title}</h3>
                   <p>{service.description}</p>
                   <div className="services-page-card__footer">
                     <span>{service.detail}</span>
-                    <a href={`/?booking=access&service=${encodeURIComponent(service.serviceType)}`}>
-                      Plan this journey <Arrow diagonal />
+                    <a href={`/?booking=access&service=${encodeURIComponent(serviceTypes[index])}`}>
+                      {content.services.itemCta} <Arrow diagonal />
                     </a>
                   </div>
                 </article>
@@ -158,18 +156,16 @@ export function ServicesPage() {
         <section className="container services-business">
           <div className="services-business__image" data-reveal>
             <img
-              src="/images/executive-group-transport.png"
-              alt="Silver executive passenger van for group transport"
+              src={content.services.business.image}
+              alt={content.services.business.imageAlt}
             />
           </div>
           <div className="services-business__copy" data-reveal>
-            <p className="eyebrow">YOUR BUSINESS. IN MOTION.</p>
-            <h2>A smarter way<br />to move your team.</h2>
-            <p>
-              One-off meetings, visiting partners or ongoing travel needs. Share your requirements and build a transport plan that works for your business.
-            </p>
+            <p className="eyebrow">{content.services.business.eyebrow}</p>
+            <h2><ContentText>{content.services.business.title}</ContentText></h2>
+            <p>{content.services.business.description}</p>
             <button className="button button--primary" onClick={() => setInquiryOpen(true)} type="button">
-              Discuss corporate travel <Arrow diagonal />
+              {content.services.business.cta} <Arrow diagonal />
             </button>
           </div>
         </section>
@@ -178,19 +174,19 @@ export function ServicesPage() {
           <div className="container">
             <div className="services-section-heading">
               <div data-reveal>
-                <p className="eyebrow">TAILORED, NOT COMPLICATED.</p>
-                <h2>Tell us the plan.<br />We’ll help you move.</h2>
+                <p className="eyebrow">{content.services.process.eyebrow}</p>
+                <h2><ContentText>{content.services.process.title}</ContentText></h2>
               </div>
             </div>
             <div className="services-process-grid">
-              {processSteps.map((step, index) => (
+              {content.services.process.items.map((step, index) => (
                 <article
                   className="services-process-card"
                   data-reveal
-                  key={step.number}
+                  key={`process-${index}`}
                   style={{ '--reveal-order': index }}
                 >
-                  <span>{step.number}</span>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
                   <h3>{step.title}</h3>
                   <p>{step.description}</p>
                 </article>
@@ -201,36 +197,23 @@ export function ServicesPage() {
 
         <section className="services-closing">
           <div className="container" data-reveal>
-            <p className="eyebrow">WHATEVER THE OCCASION</p>
-            <h2>Let’s get you there.</h2>
-            <p>Your next journey deserves a little more consideration.</p>
+            <p className="eyebrow">{content.services.closing.eyebrow}</p>
+            <h2><ContentText>{content.services.closing.title}</ContentText></h2>
+            <p>{content.services.closing.description}</p>
             <a className="button button--primary" href="/?booking=access">
-              Start a booking <Arrow diagonal />
+              {content.services.closing.cta} <Arrow diagonal />
             </a>
-            <span className="services-closing__note">Design preview · No live reservation or payment</span>
           </div>
         </section>
       </main>
 
-      <footer className="site-footer services-page__footer">
-        <div className="container">
-          <a className="brand brand--footer" href="/#home" aria-label="BURDA home">
-            <img className="brand__logo" src="/images/burda-logo.png" alt="" />
-          </a>
-          <p className="footer-motto">Ride safe. Ride BURDA.</p>
-          <nav className="footer-navigation" aria-label="Footer navigation">
-            <a href="/#home">Home</a>
-            <a href="/?page=services">Services</a>
-            <a href="/fleet.html">Fleet</a>
-            <a href="/about.html">About us</a>
-            <a href="/?booking=access">Start your booking</a>
-            <a href="/contact.html">Contact</a>
-            <a href="/?admin=overview">Operations preview · demo</a>
-          </nav>
-          <p className="copyright">© BURDA Car Rentals &amp; Logistics. All rights reserved.</p>
-        </div>
-      </footer>
-      {inquiryOpen && <InquiryPreview onClose={() => setInquiryOpen(false)} />}
+      <SiteFooter />
+      {inquiryOpen && (
+        <CorporateInquiryModal
+          copy={content.services.inquiry}
+          onClose={() => setInquiryOpen(false)}
+        />
+      )}
     </div>
   )
 }

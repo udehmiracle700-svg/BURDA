@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SiteFooter } from './SiteChrome'
-import { apiRequest } from './data/api'
+import { apiRequest, bookingAccessUrl, bookingReturnUrl } from './data/api'
 import './AccountFlow.css'
 import './Subpages.css'
 
@@ -38,7 +38,7 @@ export function BookingAuthCheck() {
   )
 }
 
-export function BookingAccess({ serviceType, initialMessage = '' }) {
+export function BookingAccess({ serviceType, initialValues = {}, initialMessage = '' }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState(initialMessage)
@@ -91,7 +91,7 @@ export function BookingAccess({ serviceType, initialMessage = '' }) {
           <div className="booking-access__actions">
             {user ? (
               <>
-                <a className="booking-access__button booking-access__button--primary" href="/?booking=vehicle">
+                <a className="booking-access__button booking-access__button--primary" href={bookingReturnUrl()}>
                   Continue to booking <span aria-hidden="true">↗</span>
                 </a>
                 <button className="booking-access__button booking-access__button--secondary" onClick={handleLogout} type="button">
@@ -100,10 +100,10 @@ export function BookingAccess({ serviceType, initialMessage = '' }) {
               </>
             ) : (
               <>
-                <a className="booking-access__button booking-access__button--primary" href="/login.html">
+                <a className="booking-access__button booking-access__button--primary" href={bookingAccessUrl(initialValues)}>
                   Log in to book your ride <span aria-hidden="true">↗</span>
                 </a>
-                <a className="booking-access__button booking-access__button--secondary" href="/register.html">
+                <a className="booking-access__button booking-access__button--secondary" href={bookingAccessUrl(initialValues, 'register.html')}>
                   Sign up if you’re new <span aria-hidden="true">↗</span>
                 </a>
               </>

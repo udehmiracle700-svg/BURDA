@@ -179,12 +179,6 @@
   min-height: 48px;
 }
 
-.services-closing__note {
-  margin-top: 13px;
-  color: #7f8087;
-  font-size: 10px;
-}
-
 .services-business__image {
   position: relative;
   align-self: start;
@@ -302,10 +296,6 @@
   min-height: 50px;
 }
 
-.services-page__footer {
-  border-top: 1px solid #24252a;
-}
-
 .inquiry-preview-backdrop {
   position: fixed;
   z-index: 50;
@@ -363,17 +353,86 @@
   line-height: 1.8;
 }
 
-.inquiry-preview .button {
-  min-height: 0;
-  border: 0;
-  padding: 0;
-  color: var(--orange);
-  background: transparent;
+.inquiry-preview__form {
+  display: grid;
+  gap: 14px;
+}
+
+.inquiry-preview__form > label:not(.inquiry-preview__consent) {
+  display: grid;
+  gap: 7px;
+  color: #d7d8dc;
+  font-size: 11px;
+}
+
+.inquiry-preview__form input:not([type='checkbox']),
+.inquiry-preview__form textarea {
+  width: 100%;
+  border: 1px solid #35363c;
+  border-radius: 7px;
+  padding: 10px;
+  color: #ededf0;
+  background: #0c0d10;
+  font: inherit;
   font-size: 12px;
 }
 
-.inquiry-preview .button:hover {
-  box-shadow: none;
+.inquiry-preview__form input:not([type='checkbox']) {
+  min-height: 42px;
+}
+
+.inquiry-preview__form textarea {
+  resize: vertical;
+}
+
+.inquiry-preview__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #a2a3aa;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.inquiry-preview__consent input {
+  flex: 0 0 15px;
+  accent-color: var(--orange);
+}
+
+.inquiry-preview__actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.inquiry-preview__close {
+  border: 0;
+  padding: 10px 0;
+  color: #c1c2c7;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.inquiry-preview__success,
+.inquiry-preview__error {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.inquiry-preview__success {
+  color: #91d4ae;
+}
+
+.inquiry-preview__error {
+  color: #ffb18a;
+}
+
+.inquiry-preview__actions .button:disabled {
+  cursor: progress;
+  opacity: 0.7;
 }
 
 @media (max-width: 900px) {
@@ -549,18 +608,6 @@
   .services-closing .button {
     min-height: 42px;
     font-size: 12px;
-  }
-
-  .services-closing__note {
-    display: block;
-    margin-top: 8px;
-    font-size: 10px;
-  }
-
-  .services-page__footer .footer-navigation {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 15px;
   }
 
   .inquiry-preview {

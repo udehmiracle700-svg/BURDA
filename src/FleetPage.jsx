@@ -1,40 +1,10 @@
 import { useRef, useState } from 'react'
 import { SiteFooter, SiteHeader } from './SiteChrome'
+import { ContentText } from './ContentText'
 import { useScrollReveal } from './useScrollReveal'
+import { useSiteContent } from './siteContentContext'
+import { useVehicleCatalog } from './useVehicleCatalog'
 import './Subpages.css'
-
-const vehicles = [
-  {
-    name: 'Executive sedan',
-    category: 'EXECUTIVE CLASS',
-    group: 'executive',
-    details: ['4 passengers', '2 bags', 'Automatic'],
-    sampleRate: '$150 / day · sample rate',
-    image: '/images/cinematic-executive-sedan.png',
-    alt: 'Silver executive sedan in a softly lit studio',
-    description: 'A composed choice for airport transfers, business meetings and city travel.',
-  },
-  {
-    name: 'Premium SUV',
-    category: 'SUV COLLECTION',
-    group: 'suv',
-    details: ['6 passengers', '4 bags', 'Automatic'],
-    sampleRate: '$220 / day · sample rate',
-    image: '/images/feature-suv.jpg',
-    alt: 'Black premium SUV in a softly lit studio',
-    description: 'Extra room and a confident ride for longer journeys and weekend escapes.',
-  },
-  {
-    name: 'Executive van',
-    category: 'GROUP TRAVEL',
-    group: 'van',
-    details: ['7 passengers', '6 bags', 'Automatic'],
-    sampleRate: '$250 / day · sample rate',
-    image: '/images/vehicle-van.png',
-    alt: 'Silver executive passenger van in a softly lit studio',
-    description: 'Comfortable shared travel for families, teams and small groups.',
-  },
-]
 
 const filters = [
   { label: 'All vehicles', value: 'all' },
@@ -45,6 +15,8 @@ const filters = [
 
 function FleetPage() {
   const [activeFilter, setActiveFilter] = useState('all')
+  const { vehicles, error: catalogError, loading: catalogLoading } = useVehicleCatalog()
+  const { content } = useSiteContent()
   const pageRef = useRef(null)
   useScrollReveal(pageRef, activeFilter)
   const visibleVehicles = vehicles.filter(
@@ -57,12 +29,9 @@ function FleetPage() {
       <main>
         <section className="subpage-intro" aria-labelledby="fleet-title">
           <div className="subpage-width" data-reveal>
-            <p className="subpage-eyebrow">THE BURDA COLLECTION</p>
-            <h1 id="fleet-title">A class of your own.</h1>
-            <p className="subpage-intro__copy">
-              Find your balance of presence, comfort and space. Choose a vehicle to start
-              planning your next journey.
-            </p>
+            <p className="subpage-eyebrow">{content.fleet.intro.eyebrow}</p>
+            <h1 id="fleet-title"><ContentText>{content.fleet.intro.title}</ContentText></h1>
+            <p className="subpage-intro__copy">{content.fleet.intro.description}</p>
           </div>
         </section>
 
@@ -83,11 +52,21 @@ function FleetPage() {
                 ))}
               </div>
               <p className="fleet-disclaimer">
-                DESIGN PREVIEW · Vehicles and USD daily rates are illustrative. Availability is
-                confirmed by the BURDA team.
+                {content.fleet.rateNote}
               </p>
+              {catalogError && (
+                <p className="fleet-disclaimer" role="status">
+                  The live fleet could not be loaded: {catalogError}
+                </p>
+              )}
+              {catalogLoading && <p className="fleet-disclaimer" role="status">Loading the current fleet…</p>}
+              {!catalogLoading && !catalogError && visibleVehicles.length === 0 && (
+                <p className="fleet-disclaimer" role="status">No vehicles are currently listed in this category.</p>
+              )}
               <p className="fleet-count" aria-live="polite">
-                Showing {activeFilter === 'all' ? 'all vehicles' : filters.find((filter) => filter.value === activeFilter)?.label.toLowerCase()}
+                Showing {visibleVehicles.length} {activeFilter === 'all'
+                  ? 'vehicles'
+                  : filters.find((filter) => filter.value === activeFilter)?.label.toLowerCase()}
               </p>
             </div>
 
@@ -96,7 +75,7 @@ function FleetPage() {
                 <article
                   className="subpage-vehicle-card"
                   data-reveal
-                  key={vehicle.name}
+                  key={vehicle.id}
                   style={{ '--reveal-order': index }}
                 >
                   <img className="subpage-vehicle-card__image" src={vehicle.image} alt={vehicle.alt} />
@@ -105,12 +84,22 @@ function FleetPage() {
                     <h2>{vehicle.name}</h2>
                     <p className="subpage-vehicle-card__description">{vehicle.description}</p>
                     <ul className="subpage-vehicle-card__details">
-                      {vehicle.details.map((detail) => <li key={detail}>{detail}</li>)}
+                      {vehicle.details.split('/').map((detail) => <li key={detail.trim()}>{detail.trim()}</li>)}
                     </ul>
-                    <p className="subpage-vehicle-card__rate">{vehicle.sampleRate}</p>
-                    <a className="subpage-button subpage-button--primary" href="/contact.html">
-                      Select vehicle <span aria-hidden="true">↗</span>
-                    </a>
+                    <p className="subpage-vehicle-card__rate">{vehicle.rate}</p>
+                    {vehicle.availability === 'Available' && !catalogLoading && !catalogError ? (
+                      <a className="subpage-button subpage-button--primary" href={`/?booking=access&vehicle=${encodeURIComponent(vehicle.name)}`}>
+                        Request this vehicle <span aria-hidden="true">↗</span>
+                      </a>
+                    ) : (
+                      <span className="subpage-vehicle-card__unavailable">
+                        {catalogLoading
+                          ? 'Checking availability…'
+                          : catalogError
+                            ? 'Availability unavailable'
+                            : vehicle.availability}
+                      </span>
+                    )}
                   </div>
                 </article>
               ))}
@@ -120,19 +109,16 @@ function FleetPage() {
 
         <section className="fleet-help" aria-labelledby="fleet-help-title">
           <div className="subpage-width" data-reveal>
-            <p className="subpage-eyebrow">THE RIGHT FIT FOR YOUR JOURNEY</p>
-            <h2 id="fleet-help-title">Not sure what to choose?</h2>
-            <p className="fleet-help__copy">
-              Tell us where you’re going, how many people are travelling and what matters most.
-              We’ll help you find the right fit.
-            </p>
+            <p className="subpage-eyebrow">{content.fleet.help.eyebrow}</p>
+            <h2 id="fleet-help-title">{content.fleet.help.title}</h2>
+            <p className="fleet-help__copy">{content.fleet.help.description}</p>
             <ul className="fleet-help__benefits">
-              <li>Comfort, thoughtfully selected</li>
-              <li>Flexible journey planning</li>
-              <li>Clear availability confirmation</li>
+              {content.fleet.help.benefits.map((benefit, index) => (
+                <li key={`fleet-benefit-${index}`}>{benefit}</li>
+              ))}
             </ul>
             <a className="subpage-button subpage-button--primary" href="/contact.html">
-              Ask the BURDA team <span aria-hidden="true">↗</span>
+              {content.fleet.help.cta} <span aria-hidden="true">↗</span>
             </a>
           </div>
         </section>

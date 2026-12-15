@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { AccountFormBrand, AccountHeader } from "./AccountFlow";
 import { SiteFooter } from "./SiteChrome";
-import { apiRequest } from "./data/api";
+import { apiRequest, bookingReturnUrl } from "./data/api";
 import "./Subpages.css";
 import "./Registration.css";
 
@@ -24,9 +24,10 @@ function RegistrationPage() {
           email: formData.get("email"),
           phone: formData.get("phone"),
           password: formData.get("password"),
+          privacyConsent: formData.get("privacyConsent") === "on",
         },
       });
-      window.location.assign("/?booking=vehicle");
+      window.location.assign(bookingReturnUrl());
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Account creation could not be completed.");
     } finally {
@@ -71,7 +72,7 @@ function RegistrationPage() {
               <AccountFormBrand />
               <div className="registration-card__heading">
                 <h2 id="registration-form-title">Create your account</h2>
-                <p>It only takes a moment to get started.</p>
+                <p>Use your phone number and password whenever you log in.</p>
               </div>
 
               <label htmlFor="registration-first-name">First name <span aria-hidden="true">*</span></label>
@@ -125,9 +126,17 @@ function RegistrationPage() {
                 required
               />
 
+              <label className="registration-consent">
+                <input name="privacyConsent" required type="checkbox" />
+                I agree to have my account details stored so BURDA can manage my booking requests.
+              </label>
+
               <button className="subpage-button subpage-button--primary registration-submit" disabled={isSubmitting} type="submit">
                 {isSubmitting ? "Creating account..." : "Create account"} <span aria-hidden="true">↗</span>
               </button>
+              <p className="registration-card__switch">
+                Already have an account? <a href="/login.html">Log in</a>
+              </p>
               <p className="registration-message" aria-live="polite">{message}</p>
             </form>
           </div>

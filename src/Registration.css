@@ -141,11 +141,45 @@
   box-shadow: 0 0 0 3px rgb(255 104 28 / 14%);
 }
 
+.registration-card .registration-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.registration-card .registration-consent input {
+  width: 15px;
+  min-height: 15px;
+  flex: 0 0 15px;
+  margin: 1px 0 0;
+  accent-color: var(--orange);
+}
+
 .registration-submit {
   align-self: flex-start;
   min-height: 50px;
   margin-top: 20px;
   padding-inline: 22px;
+}
+
+.registration-card__switch {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.registration-card__switch a {
+  margin-left: 4px;
+  color: var(--orange);
+  text-decoration: none;
+}
+
+.registration-card__switch a:hover {
+  color: #ff9a67;
 }
 
 .registration-message {

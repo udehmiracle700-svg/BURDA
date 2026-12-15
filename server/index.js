@@ -1,18 +1,64 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
-import { DatabaseSync } from 'node:sqlite'
 import { readFile, stat } from 'node:fs/promises'
-import { existsSync, mkdirSync } from 'node:fs'
-import path from 'node:path'
-import { promisify } from 'node:util'
+import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { vehicles } from '../src/data/vehicles.js'
+import { promisify } from 'node:util'
+import { neon } from '@neondatabase/serverless'
+import { AuthClient } from '@supabase/auth-js'
+import { defaultSiteContent } from '../src/data/siteContent.js'
+import {
+  getSupabaseAuthConfigurationError,
+  normalizeSupabaseProjectUrl,
+} from '../src/supabaseConfig.js'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const distDirectory = path.join(root, 'dist')
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const publicRoot = resolve(root, 'dist')
+
+try {
+  process.loadEnvFile(resolve(root, '.env.local'))
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error
+}
+
+function isConfigured(value) {
+  return Boolean(value && !/(YOUR_|PLACEHOLDER|CHANGE_ME)/i.test(value))
+}
+
+const databaseUrl = process.env.DATABASE_URL?.trim()
+const database = isConfigured(databaseUrl) ? neon(databaseUrl) : null
 const scryptAsync = promisify(scrypt)
-const sessionLifetime = 7 * 24 * 60 * 60 * 1000
-const jsonLimit = 16 * 1024
+const supabaseUrl = normalizeSupabaseProjectUrl(process.env.VITE_SUPABASE_URL)
+const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY?.trim()
+const auth = !getSupabaseAuthConfigurationError(supabaseUrl, supabaseAnonKey)
+  ? new AuthClient({
+      url: `${supabaseUrl}/auth/v1`,
+      headers: { apikey: supabaseAnonKey },
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    })
+  : null
+
+const mimeTypes = {
+  '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.jpeg': 'image/jpeg',
+  '.jpg': 'image/jpeg',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+}
+const bookingRequestLimits = new Map()
+const inquiryRequestLimits = new Map()
+const accountRequestLimits = new Map()
+const maxBodyBytes = 16 * 1024
+const rateLimitWindowMs = 15 * 60 * 1000
+const rateLimitMaxRequests = 5
+const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000
 const allowedServices = new Set([
   'Car rental',
   'Airport transfer',
@@ -22,61 +68,222 @@ const allowedServices = new Set([
   'Logistics solutions',
 ])
 
-class HttpError extends Error {
+class ApiError extends Error {
   constructor(status, message) {
     super(message)
     this.status = status
   }
 }
 
+class DatabaseUnavailableError extends ApiError {
+  constructor(cause) {
+    super(503, 'The Neon database is temporarily unreachable. Please try again shortly.')
+    this.cause = cause
+  }
+}
+
+function sendJson(response, status, body, headers = {}) {
+  response.writeHead(status, {
+    'Cache-Control': 'no-store',
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    ...headers,
+  })
+  response.end(JSON.stringify(body))
+}
+
+async function readJson(request) {
+  const chunks = []
+  let bytes = 0
+
+  for await (const chunk of request) {
+    bytes += chunk.length
+    if (bytes > maxBodyBytes) throw new ApiError(413, 'Request body is too large.')
+    chunks.push(chunk)
+  }
+
+  let body
+  try {
+    body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    throw new ApiError(400, 'Request body must be a valid JSON object.')
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new ApiError(400, 'Request body must be a JSON object.')
+  }
+  return body
+}
+
+function requiredText(value, field, maxLength) {
+  if (typeof value !== 'string') throw new ApiError(400, `${field} is required.`)
+  const normalized = value.trim()
+  if (!normalized || normalized.length > maxLength) {
+    throw new ApiError(400, `${field} must be between 1 and ${maxLength} characters.`)
+  }
+  return normalized
+}
+
+function validDate(value, field) {
+  const parsed = typeof value === 'string' ? new Date(`${value}T00:00:00.000Z`) : null
+  if (
+    typeof value !== 'string'
+    || !/^\d{4}-\d{2}-\d{2}$/.test(value)
+    || Number.isNaN(parsed.getTime())
+    || parsed.toISOString().slice(0, 10) !== value
+  ) {
+    throw new ApiError(400, `${field} must be a valid date in YYYY-MM-DD format.`)
+  }
+  return value
+}
+
+function validTime(value, field) {
+  if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+    throw new ApiError(400, `${field} must be a valid time in HH:MM format.`)
+  }
+  return value
+}
+
+function vehicleFields(body, activeDefault) {
+  const name = requiredText(body.name, 'Vehicle name', 100)
+  const category = requiredText(body.category, 'Category', 60)
+  const group = requiredText(body.group, 'Vehicle group', 20)
+  const description = requiredText(body.description, 'Description', 500)
+  const image = requiredText(body.image ?? body.picture, 'Picture path or URL', 2048)
+  const alt = requiredText(body.alt, 'Image description', 200)
+  const transmission = requiredText(body.transmission, 'Transmission', 40)
+  const dailyRate = Number(body.rate ?? body.price)
+  const maxPassengers = Number(body.capacity)
+  const maxBags = Number(body.maxBags)
+  const availability = requiredText(body.availability, 'Availability', 20)
+  const active = body.active === undefined ? activeDefault : body.active
+
+  if (!['executive', 'suv', 'van'].includes(group)) {
+    throw new ApiError(400, 'Choose a valid vehicle group.')
+  }
+  const imagePath = /^\/images\/[a-zA-Z0-9._-]+$/.test(image)
+  let validImageUrl = false
+  try {
+    const url = new URL(image)
+    validImageUrl = url.protocol === 'https:' && !url.username && !url.password
+  } catch {
+    validImageUrl = false
+  }
+  if (!imagePath && !validImageUrl) {
+    throw new ApiError(400, 'Use an HTTPS image URL or a path under /images/.')
+  }
+  if (!Number.isFinite(dailyRate) || dailyRate <= 0 || dailyRate > 100_000) {
+    throw new ApiError(400, 'Daily rate must be a positive amount.')
+  }
+  if (!Number.isInteger(maxPassengers) || maxPassengers < 1 || maxPassengers > 12) {
+    throw new ApiError(400, 'Passenger capacity must be between 1 and 12.')
+  }
+  if (!Number.isInteger(maxBags) || maxBags < 0 || maxBags > 20) {
+    throw new ApiError(400, 'Bag capacity must be between 0 and 20.')
+  }
+  if (!['Available', 'Reserved', 'Maintenance'].includes(availability)) {
+    throw new ApiError(400, 'Choose a valid availability status.')
+  }
+  if (typeof active !== 'boolean') {
+    throw new ApiError(400, 'Choose whether this vehicle is visible on the public website.')
+  }
+
+  return {
+    name,
+    category,
+    group,
+    description,
+    image,
+    alt,
+    transmission,
+    dailyRate,
+    maxPassengers,
+    maxBags,
+    availability,
+    active,
+  }
+}
+
+function validateSiteContent(value, template = defaultSiteContent, path = []) {
+  if (typeof template === 'string') {
+    const maxLength = ['image', 'shadowImage', 'logo', 'favicon'].includes(path.at(-1))
+      ? 2048
+      : 2000
+    if (typeof value !== 'string' || value.length > maxLength) {
+      throw new ApiError(400, `Website content field ${path.join('.')} must be text no longer than ${maxLength} characters.`)
+    }
+
+    const text = value.trim()
+    if (path.at(-1) === 'email' && text && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
+      throw new ApiError(400, `Website content field ${path.join('.')} must be a valid email address.`)
+    }
+    if (path.at(-1) === 'phone' && text && !/^[+()\d.\-\s]{5,30}$/.test(text)) {
+      throw new ApiError(400, `Website content field ${path.join('.')} must be a valid phone number.`)
+    }
+    if (['image', 'shadowImage', 'logo', 'favicon'].includes(path.at(-1)) && text) {
+      const localImage = /^\/images\/[a-zA-Z0-9._-]+$/.test(text) || text === '/favicon.svg'
+      let remoteImage = false
+      try {
+        const url = new URL(text)
+        remoteImage = url.protocol === 'https:' && !url.username && !url.password
+      } catch {
+        remoteImage = false
+      }
+      if (!localImage && !remoteImage) {
+        throw new ApiError(400, `Website content field ${path.join('.')} must use an HTTPS URL or a local image path.`)
+      }
+    }
+    return text
+  }
+
+  if (Array.isArray(template)) {
+    if (!Array.isArray(value) || value.length !== template.length) {
+      throw new ApiError(400, `Website content list ${path.join('.')} must contain ${template.length} items.`)
+    }
+    return value.map((item, index) => validateSiteContent(item, template[index], [...path, String(index)]))
+  }
+
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ApiError(400, `Website content section ${path.join('.')} is invalid.`)
+  }
+  const expectedKeys = Object.keys(template)
+  const actualKeys = Object.keys(value)
+  if (actualKeys.length !== expectedKeys.length || expectedKeys.some((key) => !Object.hasOwn(value, key))) {
+    throw new ApiError(400, `Website content section ${path.join('.')} does not match the supported fields.`)
+  }
+
+  return Object.fromEntries(expectedKeys.map((key) => [
+    key,
+    validateSiteContent(value[key], template[key], [...path, key]),
+  ]))
+}
+
+async function getSiteContent(databaseClient) {
+  requireDatabase(databaseClient)
+  const rows = await databaseClient`
+    SELECT content FROM site_content WHERE id = 'main' LIMIT 1
+  `
+  if (rows.length === 0) return defaultSiteContent
+
+  let content = rows[0].content
+  if (typeof content === 'string') {
+    try {
+      content = JSON.parse(content)
+    } catch {
+      throw new ApiError(500, 'Stored website content is invalid JSON.')
+    }
+  }
+  return validateSiteContent(content)
+}
+
+function validOffset(value, field) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || Math.abs(value) > 14 * 60) {
+    throw new ApiError(400, `${field} must be a valid time-zone offset.`)
+  }
+  return value
+}
+
 function hashToken(token) {
   return createHash('sha256').update(token).digest('hex')
-}
-
-function normalizePhone(value) {
-  const phone = String(value || '').trim().replace(/[\s().-]/g, '')
-  const international = phone.startsWith('00') ? `+${phone.slice(2)}` : phone
-  if (!/^\+[1-9]\d{7,14}$/.test(international)) {
-    throw new HttpError(400, 'Enter a valid phone number with its country code.')
-  }
-  return international
-}
-
-function validateName(value, label) {
-  const name = String(value || '').trim()
-  if (!name || name.length > 80) throw new HttpError(400, `Enter a valid ${label}.`)
-  return name
-}
-
-function parseBookingDateTime(date, time, offsetMinutes, label) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
-    throw new HttpError(400, `Enter a valid ${label} date and time.`)
-  }
-
-  const dateAtUtc = new Date(`${date}T00:00:00.000Z`)
-  const [hours, minutes] = time.split(':').map(Number)
-  if (
-    Number.isNaN(dateAtUtc.getTime()) ||
-    dateAtUtc.toISOString().slice(0, 10) !== date ||
-    hours > 23 ||
-    minutes > 59 ||
-    !Number.isInteger(offsetMinutes) ||
-    Math.abs(offsetMinutes) > 14 * 60
-  ) {
-    throw new HttpError(400, `Enter a valid ${label} date and time.`)
-  }
-
-  return dateAtUtc.getTime() + (hours * 60 + minutes + offsetMinutes) * 60 * 1000
-}
-
-function publicUser(user) {
-  return {
-    id: user.id,
-    firstName: user.first_name,
-    lastName: user.last_name,
-    email: user.email,
-    phone: user.phone,
-  }
 }
 
 function parseCookies(header = '') {
@@ -90,477 +297,702 @@ function parseCookies(header = '') {
   )
 }
 
-function sendJson(response, status, payload, headers = {}) {
-  response.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'same-origin',
-    'X-Frame-Options': 'DENY',
-    ...headers,
-  })
-  response.end(JSON.stringify(payload))
+function sessionCookie(token, maxAgeSeconds = Math.floor(sessionLifetimeMs / 1000)) {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : ''
+  return `burda_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`
 }
 
-async function readJson(request) {
-  if (!request.headers['content-type']?.toLowerCase().startsWith('application/json')) {
-    throw new HttpError(415, 'Send this request as JSON.')
+function publicCustomer(row) {
+  return {
+    id: row.id,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    email: row.email,
+    phone: row.phone,
   }
-
-  const chunks = []
-  let size = 0
-  for await (const chunk of request) {
-    size += chunk.length
-    if (size > jsonLimit) throw new HttpError(413, 'The request is too large.')
-    chunks.push(chunk)
-  }
-
-  let data
-  try {
-    data = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-  } catch {
-    throw new HttpError(400, 'The request body must be valid JSON.')
-  }
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    throw new HttpError(400, 'The request body must be a JSON object.')
-  }
-  return data
 }
 
-function cookieHeader(token, secure, maxAge = sessionLifetime / 1000) {
-  return [
-    `burda_session=${token}`,
-    'Path=/',
-    'HttpOnly',
-    'SameSite=Lax',
-    `Max-Age=${maxAge}`,
-    secure ? 'Secure' : '',
-  ].filter(Boolean).join('; ')
+function normalizePhone(value) {
+  const phone = requiredText(value, 'Phone number', 40).replace(/[\s().-]/g, '')
+  const international = phone.startsWith('00') ? `+${phone.slice(2)}` : phone
+  if (!/^\+[1-9]\d{7,14}$/.test(international)) {
+    throw new ApiError(400, 'Enter a valid phone number with its country code.')
+  }
+  return international
 }
 
-function createRateLimiter(limit = 10, windowMs = 15 * 60 * 1000) {
-  const attempts = new Map()
+async function getCustomerSession(request, databaseClient) {
+  requireDatabase(databaseClient)
+  const token = parseCookies(request.headers.cookie).burda_session
+  if (!token) throw new ApiError(401, 'Please sign in to continue.')
 
-  return (request) => {
-    const now = Date.now()
-    const key = request.socket.remoteAddress || 'unknown'
-    const current = attempts.get(key)
-    if (!current || current.resetAt <= now) {
-      attempts.set(key, { count: 1, resetAt: now + windowMs })
-      return true
+  const rows = await databaseClient`
+    SELECT customer_accounts.id, first_name, last_name, email, phone
+    FROM customer_sessions
+    JOIN customer_accounts ON customer_accounts.id = customer_sessions.customer_id
+    WHERE customer_sessions.token_hash = ${hashToken(token)}
+      AND customer_sessions.expires_at > now()
+    LIMIT 1
+  `
+  if (rows.length === 0) {
+    await databaseClient`DELETE FROM customer_sessions WHERE token_hash = ${hashToken(token)}`
+    throw new ApiError(401, 'Your session has expired. Please sign in again.')
+  }
+  return rows[0]
+}
+
+function takePublicRateLimit(request, limits) {
+  const now = Date.now()
+  const key = request.socket.remoteAddress || 'unknown'
+  const previous = limits.get(key)
+  const current = previous && now - previous.start < rateLimitWindowMs
+    ? previous
+    : { start: now, count: 0 }
+
+  if (current.count >= rateLimitMaxRequests) {
+    throw new ApiError(429, 'Too many booking requests. Please try again later.')
+  }
+
+  current.count += 1
+  limits.set(key, current)
+  if (limits.size > 5000) {
+    for (const [address, limit] of limits) {
+      if (now - limit.start >= rateLimitWindowMs) limits.delete(address)
     }
-
-    current.count += 1
-    return current.count <= limit
   }
 }
 
-function validateBooking(data, user) {
-  const vehicle = vehicles.find((item) => item.name === data.vehicle)
-  if (!vehicle) throw new HttpError(400, 'Choose a vehicle from the fleet.')
+async function requireAdmin(request, authClient) {
+  if (!authClient) {
+    throw new ApiError(503, 'Admin authentication is not configured on the server.')
+  }
 
-  const pickupLocation = String(data.pickupLocation || '').trim()
-  const returnLocation = String(data.returnLocation || '').trim()
-  const pickupDate = String(data.pickupDate || '')
-  const pickupTime = String(data.pickupTime || '')
-  const returnDate = String(data.returnDate || '')
-  const returnTime = String(data.returnTime || '')
-  const serviceType = String(data.serviceType || 'Car rental')
-  const passengerCount = Number.parseInt(String(data.passengers || '1'), 10)
-  const specialRequests = String(data.specialRequests || '').trim()
-  const bookingFor = String(data.bookingFor || 'Myself')
-  const companyName = String(data.companyName || '').trim()
-  const customerName = String(data.fullName || `${user.first_name} ${user.last_name}`).trim()
+  const authorization = request.headers.authorization || ''
+  const token = authorization.match(/^Bearer ([^\s]+)$/)?.[1]
+  if (!token) throw new ApiError(401, 'Please sign in to continue.')
 
-  if (pickupLocation.length < 2 || pickupLocation.length > 160) {
-    throw new HttpError(400, 'Enter a valid pickup location.')
+  const { data, error } = await authClient.getUser(token)
+  if (error) throw new ApiError(401, 'Your session is invalid or has expired.')
+  if (data.user?.app_metadata?.role !== 'admin') {
+    throw new ApiError(403, 'Administrator access is required.')
   }
-  if (returnLocation.length < 2 || returnLocation.length > 160) {
-    throw new HttpError(400, 'Enter a valid return location.')
+}
+
+function requireDatabase(databaseClient) {
+  if (!databaseClient) {
+    throw new ApiError(503, 'The Neon database is not configured on the server.')
   }
-  const pickupInstant = parseBookingDateTime(
-    pickupDate,
-    pickupTime,
-    Number(data.pickupOffsetMinutes),
-    'pickup',
+}
+
+function getDatabaseNetworkErrorCode(error) {
+  return error?.sourceError?.cause?.code
+    || error?.sourceError?.code
+    || error?.cause?.code
+    || error?.code
+}
+
+function isTransientDatabaseNetworkError(error) {
+  return ['ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'ETIMEDOUT'].includes(
+    getDatabaseNetworkErrorCode(error),
   )
-  const returnInstant = parseBookingDateTime(
-    returnDate,
-    returnTime,
-    Number(data.returnOffsetMinutes),
-    'return',
-  )
-  if (pickupInstant <= Date.now()) {
-    throw new HttpError(400, 'Pickup must be in the future.')
+}
+
+function withTransientReadRetry(databaseClient) {
+  if (!databaseClient) return null
+
+  return async (strings, ...values) => {
+    const isReadQuery = /^\s*SELECT\b/i.test(strings[0])
+    if (!isReadQuery) return databaseClient(strings, ...values)
+
+    try {
+      return await databaseClient(strings, ...values)
+    } catch (error) {
+      if (!isTransientDatabaseNetworkError(error)) throw error
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      try {
+        return await databaseClient(strings, ...values)
+      } catch (retryError) {
+        if (!isTransientDatabaseNetworkError(retryError)) throw retryError
+        throw new DatabaseUnavailableError(retryError)
+      }
+    }
   }
-  if (returnInstant <= pickupInstant) {
-    throw new HttpError(400, 'Return time must be after pickup time.')
+}
+
+function vehicleFromRow(row) {
+  const dailyRate = Number(row.daily_rate)
+  const displayedRate = Number.isInteger(dailyRate) ? dailyRate.toFixed(0) : dailyRate.toFixed(2)
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.category,
+    group: row.group_name,
+    description: row.description,
+    image: row.image,
+    alt: row.alt,
+    maxPassengers: row.max_passengers,
+    maxBags: row.max_bags,
+    transmission: row.transmission,
+    dailyRate,
+    rate: `$${displayedRate} / day`,
+    details: `${row.max_passengers} passengers  /  ${row.max_bags} bags  /  ${row.transmission}`,
+    availability: row.availability,
+    active: row.active,
   }
-  if (!allowedServices.has(serviceType)) throw new HttpError(400, 'Choose a valid service type.')
-  if (!Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > vehicle.maxPassengers) {
-    throw new HttpError(400, `This vehicle accommodates up to ${vehicle.maxPassengers} passengers.`)
+}
+
+function bookingFromRow(row) {
+  const formatDate = (date) => new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00.000Z`))
+  const pickupDate = formatDate(row.pickup_date)
+  const returnDate = formatDate(row.return_date)
+
+  return {
+    id: row.id,
+    customer: row.customer_name,
+    email: row.email,
+    vehicle: row.vehicle_name,
+    route: `${row.pickup_location} · ${row.return_location}`,
+    detailRoute: row.pickup_location,
+    dates: `${pickupDate}–${returnDate}`,
+    detailDates: `${pickupDate}, ${row.pickup_time.slice(0, 5)} → ${returnDate}, ${row.return_time.slice(0, 5)}`,
+    duration: `${row.duration_days} ${row.duration_days === 1 ? 'day' : 'days'}`,
+    total: `$${Number(row.total).toFixed(2)}`,
+    dailyRate: `$${Number(row.daily_rate).toFixed(2)}`,
+    status: row.status,
   }
-  if (specialRequests.length > 1000) throw new HttpError(400, 'Special requests must be 1,000 characters or fewer.')
+}
+
+async function getVehicles(databaseClient, { includeInactive = false } = {}) {
+  requireDatabase(databaseClient)
+  const rows = includeInactive
+    ? await databaseClient`
+        SELECT id, name, category, group_name, description, image, alt,
+               max_passengers, max_bags, transmission, daily_rate, availability, active
+        FROM vehicles
+        ORDER BY sort_order, name
+      `
+    : await databaseClient`
+        SELECT id, name, category, group_name, description, image, alt,
+               max_passengers, max_bags, transmission, daily_rate, availability, active
+        FROM vehicles
+        WHERE active = true
+        ORDER BY sort_order, name
+      `
+  return rows.map(vehicleFromRow)
+}
+
+async function getBookings(databaseClient) {
+  requireDatabase(databaseClient)
+  const rows = await databaseClient`
+    SELECT id, customer_name, email, vehicle_name, pickup_location, return_location,
+           pickup_date::text, pickup_time::text, return_date::text, return_time::text,
+           duration_days, daily_rate, total, status
+    FROM bookings
+    ORDER BY created_at DESC
+    LIMIT 200
+  `
+  return rows.map(bookingFromRow)
+}
+
+async function getCustomers(databaseClient) {
+  requireDatabase(databaseClient)
+  return databaseClient`
+    SELECT id, first_name, last_name, email, phone, created_at::text
+    FROM customer_accounts
+    ORDER BY created_at DESC
+    LIMIT 200
+  `
+}
+
+async function getInquiries(databaseClient) {
+  requireDatabase(databaseClient)
+  return databaseClient`
+    SELECT id::text, name, email, phone, inquiry_type, message, status, created_at::text
+    FROM contact_inquiries
+    ORDER BY created_at DESC
+    LIMIT 200
+  `
+}
+
+async function createCustomerAccount(request, response, databaseClient) {
+  takePublicRateLimit(request, accountRequestLimits)
+  requireDatabase(databaseClient)
+  const body = await readJson(request)
+  if (body.privacyConsent !== true) {
+    throw new ApiError(400, 'Please consent to storing your account details.')
+  }
+
+  const firstName = requiredText(body.firstName, 'First name', 80)
+  const lastName = requiredText(body.lastName, 'Last name', 80)
+  const email = requiredText(body.email, 'Email address', 254).toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new ApiError(400, 'Enter a valid email address.')
+  }
+  const phone = normalizePhone(body.phone)
+  const password = typeof body.password === 'string' ? body.password : ''
+  if (password.length < 8 || password.length > 128) {
+    throw new ApiError(400, 'Password must be between 8 and 128 characters.')
+  }
+
+  const existing = await databaseClient`
+    SELECT id FROM customer_accounts
+    WHERE lower(email) = ${email} OR phone = ${phone}
+    LIMIT 1
+  `
+  if (existing.length > 0) {
+    throw new ApiError(409, 'An account with that email or phone number already exists.')
+  }
+
+  const id = randomBytes(16).toString('hex')
+  const salt = randomBytes(16)
+  const passwordHash = await scryptAsync(password, salt, 64, {
+    N: 16_384,
+    r: 8,
+    p: 1,
+    maxmem: 64 * 1024 * 1024,
+  })
+
+  let rows
+  try {
+    rows = await databaseClient`
+      INSERT INTO customer_accounts (
+        id, first_name, last_name, email, phone, password_hash, password_salt, consented_at
+      )
+      VALUES (
+        ${id}, ${firstName}, ${lastName}, ${email}, ${phone},
+        ${Buffer.from(passwordHash).toString('hex')}, ${salt.toString('hex')}, now()
+      )
+      RETURNING id, first_name, last_name, email, phone
+    `
+  } catch (error) {
+    if (error.code === '23505') {
+      throw new ApiError(409, 'An account with that email or phone number already exists.')
+    }
+    throw error
+  }
+
+  const token = randomBytes(32).toString('base64url')
+  const expiresAt = new Date(Date.now() + sessionLifetimeMs).toISOString()
+  await databaseClient`
+    INSERT INTO customer_sessions (token_hash, customer_id, expires_at)
+    VALUES (${hashToken(token)}, ${id}, ${expiresAt})
+  `
+  sendJson(response, 201, { user: publicCustomer(rows[0]) }, {
+    'Set-Cookie': sessionCookie(token),
+  })
+}
+
+async function loginCustomer(request, response, databaseClient) {
+  takePublicRateLimit(request, accountRequestLimits)
+  requireDatabase(databaseClient)
+  const body = await readJson(request)
+  const phone = normalizePhone(body.phone)
+  const password = typeof body.password === 'string' ? body.password : ''
+  if (password.length > 128) throw new ApiError(401, 'Invalid phone number or password.')
+
+  const rows = await databaseClient`
+    SELECT id, first_name, last_name, email, phone, password_hash, password_salt
+    FROM customer_accounts
+    WHERE phone = ${phone}
+    LIMIT 1
+  `
+  const customer = rows[0]
+  const salt = customer ? Buffer.from(customer.password_salt, 'hex') : Buffer.alloc(16)
+  const candidateHash = await scryptAsync(password, salt, 64, {
+    N: 16_384,
+    r: 8,
+    p: 1,
+    maxmem: 64 * 1024 * 1024,
+  })
+  const expectedHash = customer ? Buffer.from(customer.password_hash, 'hex') : Buffer.alloc(64)
+  if (!timingSafeEqual(expectedHash, Buffer.from(candidateHash)) || !customer) {
+    throw new ApiError(401, 'Invalid phone number or password.')
+  }
+
+  const token = randomBytes(32).toString('base64url')
+  const expiresAt = new Date(Date.now() + sessionLifetimeMs).toISOString()
+  await databaseClient`
+    INSERT INTO customer_sessions (token_hash, customer_id, expires_at)
+    VALUES (${hashToken(token)}, ${customer.id}, ${expiresAt})
+  `
+  sendJson(response, 200, { user: publicCustomer(customer) }, {
+    'Set-Cookie': sessionCookie(token),
+  })
+}
+
+async function createBooking(request, response, databaseClient) {
+  takePublicRateLimit(request, bookingRequestLimits)
+  requireDatabase(databaseClient)
+  const customer = await getCustomerSession(request, databaseClient)
+  const body = await readJson(request)
+  if (body.privacyConsent !== true) throw new ApiError(400, 'Please confirm the privacy notice to continue.')
+  const vehicleName = requiredText(body.vehicle, 'Vehicle', 120)
+  const pickupLocation = requiredText(body.pickupLocation, 'Pickup location', 200)
+  const returnLocation = requiredText(body.returnLocation, 'Return location', 200)
+  const pickupDate = validDate(body.pickupDate, 'Pickup date')
+  const pickupTime = validTime(body.pickupTime, 'Pickup time')
+  const returnDate = validDate(body.returnDate, 'Return date')
+  const returnTime = validTime(body.returnTime, 'Return time')
+  const pickupOffset = validOffset(body.pickupOffsetMinutes, 'Pickup time zone')
+  const returnOffset = validOffset(body.returnOffsetMinutes, 'Return time zone')
+  const pickup = Date.parse(`${pickupDate}T${pickupTime}:00Z`) + pickupOffset * 60_000
+  const dropoff = Date.parse(`${returnDate}T${returnTime}:00Z`) + returnOffset * 60_000
+  if (dropoff <= pickup) throw new ApiError(400, 'Return must be after pickup.')
+
+  const passengersText = requiredText(body.passengers, 'Passenger count', 30)
+  const passengers = Number.parseInt(passengersText, 10)
+  if (!Number.isInteger(passengers) || passengers < 1 || passengers > 12) {
+    throw new ApiError(400, 'Passenger count must be between 1 and 12.')
+  }
+  const bookingFor = requiredText(body.bookingFor || 'Myself', 'Booking for', 40)
   if (!['Myself', 'Someone else', 'A business'].includes(bookingFor)) {
-    throw new HttpError(400, 'Choose a valid booking type.')
+    throw new ApiError(400, 'Choose a valid booking type.')
   }
-  if (companyName.length > 120 || customerName.length > 160) {
-    throw new HttpError(400, 'Some booking details are too long.')
-  }
+  const companyName = typeof body.companyName === 'string'
+    ? body.companyName.trim().slice(0, 120)
+    : ''
+  const serviceType = requiredText(body.serviceType, 'Service type', 80)
+  if (!allowedServices.has(serviceType)) throw new ApiError(400, 'Choose a valid service type.')
+  const specialRequests = typeof body.specialRequests === 'string'
+    ? body.specialRequests.trim().slice(0, 1000)
+    : ''
+  const durationDays = Math.ceil((dropoff - pickup) / 86_400_000)
 
-  return {
-    vehicle: vehicle.name,
-    pickupLocation,
-    returnLocation,
-    pickupDate,
-    pickupTime,
-    returnDate,
-    returnTime,
-    serviceType,
-    passengers: `${passengerCount} ${passengerCount === 1 ? 'passenger' : 'passengers'}`,
-    specialRequests,
-    fullName: customerName,
-    email: user.email,
-    phone: user.phone,
-    bookingFor,
-    companyName,
+  const rows = await databaseClient`
+    INSERT INTO bookings (
+      customer_id, customer_name, email, phone, booking_for, company_name, service_type, passengers,
+      vehicle_id, vehicle_name, pickup_location, return_location,
+      pickup_date, pickup_time, return_date, return_time,
+      duration_days, daily_rate, total, special_requests,
+      consented_at
+    )
+    SELECT ${customer.id}, ${`${customer.first_name} ${customer.last_name}`},
+           ${customer.email}, ${customer.phone}, ${bookingFor}, ${companyName},
+           ${serviceType}, ${passengers}, v.id, v.name,
+           ${pickupLocation}, ${returnLocation}, ${pickupDate}, ${pickupTime},
+           ${returnDate}, ${returnTime}, ${durationDays}, v.daily_rate,
+           v.daily_rate * ${durationDays}, ${specialRequests}, now()
+    FROM vehicles AS v
+    WHERE v.name = ${vehicleName} AND v.active = true
+      AND v.max_passengers >= ${passengers}
+      AND v.availability = 'Available'
+    RETURNING id, status
+  `
+
+  if (rows.length === 0) {
+    throw new ApiError(400, 'The selected vehicle is unavailable or cannot fit this passenger count.')
   }
+  sendJson(response, 201, { booking: { id: rows[0].id, status: rows[0].status } })
 }
 
-function mimeType(filePath) {
-  const extension = path.extname(filePath).toLowerCase()
-  return {
-    '.css': 'text/css; charset=utf-8',
-    '.html': 'text/html; charset=utf-8',
-    '.ico': 'image/x-icon',
-    '.jpeg': 'image/jpeg',
-    '.jpg': 'image/jpeg',
-    '.js': 'text/javascript; charset=utf-8',
-    '.json': 'application/json; charset=utf-8',
-    '.png': 'image/png',
-    '.svg': 'image/svg+xml',
-    '.webp': 'image/webp',
-  }[extension] || 'application/octet-stream'
+async function createContactInquiry(request, response, databaseClient) {
+  takePublicRateLimit(request, inquiryRequestLimits)
+  requireDatabase(databaseClient)
+  const body = await readJson(request)
+  if (body.privacyConsent !== true) throw new ApiError(400, 'Please confirm the privacy notice to continue.')
+  const name = requiredText(body.name, 'Full name', 120)
+  const email = requiredText(body.email, 'Email address', 254).toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new ApiError(400, 'Enter a valid email address.')
+  }
+  const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) : ''
+  const inquiryType = requiredText(body.inquiryType, 'Inquiry type', 80)
+  const message = requiredText(body.message, 'Message', 4000)
+
+  const rows = await databaseClient`
+    INSERT INTO contact_inquiries (name, email, phone, inquiry_type, message, consented_at)
+    VALUES (${name}, ${email}, ${phone}, ${inquiryType}, ${message}, now())
+    RETURNING id
+  `
+  sendJson(response, 201, { inquiry: { id: rows[0].id } })
 }
 
-async function serveStatic(request, response, pathname) {
-  let decodedPath
-  try {
-    decodedPath = decodeURIComponent(pathname)
-  } catch {
-    throw new HttpError(400, 'The requested path is invalid.')
+async function handleApi(request, response, pathname, databaseClient, authClient) {
+  if (request.method === 'GET' && pathname === '/api/health') {
+    return sendJson(response, 200, { databaseConfigured: Boolean(databaseClient) })
+  }
+  if (request.method === 'GET' && pathname === '/api/site-content') {
+    return sendJson(response, 200, { content: await getSiteContent(databaseClient) })
+  }
+  if (request.method === 'POST' && pathname === '/api/auth/register') {
+    return createCustomerAccount(request, response, databaseClient)
+  }
+  if (request.method === 'POST' && pathname === '/api/auth/login') {
+    return loginCustomer(request, response, databaseClient)
+  }
+  if (request.method === 'GET' && pathname === '/api/auth/me') {
+    const customer = await getCustomerSession(request, databaseClient)
+    return sendJson(response, 200, { user: publicCustomer(customer) })
+  }
+  if (request.method === 'POST' && pathname === '/api/auth/logout') {
+    const token = parseCookies(request.headers.cookie).burda_session
+    if (token && databaseClient) {
+      await databaseClient`DELETE FROM customer_sessions WHERE token_hash = ${hashToken(token)}`
+    }
+    return sendJson(response, 200, { success: true }, {
+      'Set-Cookie': sessionCookie('', 0),
+    })
+  }
+  if (request.method === 'GET' && pathname === '/api/vehicles') {
+    return sendJson(response, 200, { vehicles: await getVehicles(databaseClient) })
+  }
+  if (request.method === 'POST' && pathname === '/api/bookings') {
+    return createBooking(request, response, databaseClient)
+  }
+  const customerBookingMatch = pathname.match(/^\/api\/bookings\/(BRD-\d+)$/)
+  if (request.method === 'GET' && customerBookingMatch) {
+    const customer = await getCustomerSession(request, databaseClient)
+    const rows = await databaseClient`
+      SELECT id, customer_name, email, phone, booking_for, company_name, service_type,
+             passengers, vehicle_name, pickup_location, return_location,
+             pickup_date::text, pickup_time::text, return_date::text, return_time::text,
+             special_requests, status
+      FROM bookings
+      WHERE id = ${customerBookingMatch[1]} AND customer_id = ${customer.id}
+      LIMIT 1
+    `
+    const row = rows[0]
+    if (!row) throw new ApiError(404, 'Booking request not found.')
+    return sendJson(response, 200, {
+      booking: {
+        id: row.id,
+        bookingId: row.id,
+        fullName: row.customer_name,
+        email: row.email,
+        phone: row.phone,
+        bookingFor: row.booking_for,
+        companyName: row.company_name || '',
+        serviceType: row.service_type,
+        passengers: `${row.passengers} ${row.passengers === 1 ? 'passenger' : 'passengers'}`,
+        vehicle: row.vehicle_name,
+        pickupLocation: row.pickup_location,
+        returnLocation: row.return_location,
+        pickupDate: row.pickup_date,
+        pickupTime: row.pickup_time.slice(0, 5),
+        returnDate: row.return_date,
+        returnTime: row.return_time.slice(0, 5),
+        specialRequests: row.special_requests,
+        status: row.status,
+      },
+    })
+  }
+  if (request.method === 'POST' && pathname === '/api/inquiries') {
+    return createContactInquiry(request, response, databaseClient)
   }
 
-  const relativePath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^[/\\]+/, '')
-  const filePath = path.resolve(distDirectory, relativePath)
-  if (!filePath.startsWith(`${distDirectory}${path.sep}`)) {
-    throw new HttpError(403, 'The requested path is not available.')
+  if (pathname === '/api/admin/overview' && request.method === 'GET') {
+    await requireAdmin(request, authClient)
+    const [vehicles, bookings, customers, inquiries] = await Promise.all([
+      getVehicles(databaseClient, { includeInactive: true }),
+      getBookings(databaseClient),
+      getCustomers(databaseClient),
+      getInquiries(databaseClient),
+    ])
+    return sendJson(response, 200, { vehicles, bookings, customers, inquiries })
+  }
+
+  if (pathname === '/api/admin/vehicles' && request.method === 'GET') {
+    await requireAdmin(request, authClient)
+    return sendJson(response, 200, { vehicles: await getVehicles(databaseClient, { includeInactive: true }) })
+  }
+  if (pathname === '/api/admin/site-content' && request.method === 'GET') {
+    await requireAdmin(request, authClient)
+    return sendJson(response, 200, { content: await getSiteContent(databaseClient) })
+  }
+  if (pathname === '/api/admin/site-content' && request.method === 'PUT') {
+    await requireAdmin(request, authClient)
+    requireDatabase(databaseClient)
+    const body = await readJson(request)
+    const content = validateSiteContent(body.content)
+    const rows = await databaseClient`
+      INSERT INTO site_content (id, content, updated_at)
+      VALUES ('main', ${JSON.stringify(content)}::jsonb, now())
+      ON CONFLICT (id) DO UPDATE
+      SET content = EXCLUDED.content, updated_at = now()
+      RETURNING content
+    `
+    let savedContent = rows[0].content
+    if (typeof savedContent === 'string') savedContent = JSON.parse(savedContent)
+    return sendJson(response, 200, { content: validateSiteContent(savedContent) })
+  }
+  if (pathname === '/api/admin/bookings' && request.method === 'GET') {
+    await requireAdmin(request, authClient)
+    return sendJson(response, 200, { bookings: await getBookings(databaseClient) })
+  }
+  if (pathname === '/api/admin/customers' && request.method === 'GET') {
+    await requireAdmin(request, authClient)
+    return sendJson(response, 200, { customers: await getCustomers(databaseClient) })
+  }
+  if (pathname === '/api/admin/inquiries' && request.method === 'GET') {
+    await requireAdmin(request, authClient)
+    return sendJson(response, 200, { inquiries: await getInquiries(databaseClient) })
+  }
+
+  const vehicleMatch = pathname.match(/^\/api\/admin\/vehicles\/([a-z0-9-]+)$/)
+  if (pathname === '/api/admin/vehicles' && request.method === 'POST') {
+    await requireAdmin(request, authClient)
+    requireDatabase(databaseClient)
+    const body = await readJson(request)
+    const vehicle = vehicleFields(body, true)
+    const id = vehicle.name
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+    if (!id) throw new ApiError(400, 'Vehicle name must contain letters or numbers.')
+    const duplicate = await databaseClient`
+      SELECT id FROM vehicles WHERE id = ${id} OR lower(name) = lower(${vehicle.name}) LIMIT 1
+    `
+    if (duplicate.length > 0) throw new ApiError(409, 'A vehicle with this name already exists.')
+    const rows = await databaseClient`
+      INSERT INTO vehicles (
+        id, name, category, group_name, description, image, alt,
+        max_passengers, max_bags, transmission, daily_rate, availability,
+        active, sort_order, updated_at
+      )
+      VALUES (
+        ${id}, ${vehicle.name}, ${vehicle.category}, ${vehicle.group},
+        ${vehicle.description}, ${vehicle.image}, ${vehicle.alt},
+        ${vehicle.maxPassengers}, ${vehicle.maxBags}, ${vehicle.transmission},
+        ${vehicle.dailyRate}, ${vehicle.availability}, ${vehicle.active},
+        (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM vehicles), now()
+      )
+      RETURNING id, name, category, group_name, description, image, alt,
+                max_passengers, max_bags, transmission, daily_rate, availability, active
+    `
+    return sendJson(response, 201, { vehicle: vehicleFromRow(rows[0]) })
+  }
+  if (vehicleMatch && request.method === 'PUT') {
+    await requireAdmin(request, authClient)
+    requireDatabase(databaseClient)
+    const body = await readJson(request)
+    const vehicle = vehicleFields(body)
+    const duplicate = await databaseClient`
+      SELECT id FROM vehicles
+      WHERE lower(name) = lower(${vehicle.name}) AND id <> ${vehicleMatch[1]}
+      LIMIT 1
+    `
+    if (duplicate.length > 0) throw new ApiError(409, 'A vehicle with this name already exists.')
+    const rows = await databaseClient`
+      UPDATE vehicles
+      SET name = ${vehicle.name}, category = ${vehicle.category},
+          group_name = ${vehicle.group}, description = ${vehicle.description},
+          image = ${vehicle.image}, alt = ${vehicle.alt},
+          max_passengers = ${vehicle.maxPassengers}, max_bags = ${vehicle.maxBags},
+          transmission = ${vehicle.transmission}, daily_rate = ${vehicle.dailyRate},
+          availability = ${vehicle.availability}, active = ${vehicle.active},
+          updated_at = now()
+      WHERE id = ${vehicleMatch[1]}
+      RETURNING id, name, category, group_name, description, image, alt,
+                max_passengers, max_bags, transmission, daily_rate, availability, active
+    `
+    if (rows.length === 0) throw new ApiError(404, 'Vehicle not found.')
+    return sendJson(response, 200, { vehicle: vehicleFromRow(rows[0]) })
+  }
+
+  const bookingMatch = pathname.match(/^\/api\/admin\/bookings\/(BRD-\d+)$/)
+  if (bookingMatch && request.method === 'PATCH') {
+    await requireAdmin(request, authClient)
+    requireDatabase(databaseClient)
+    const body = await readJson(request)
+    const status = requiredText(body.status, 'Status', 30)
+    if (!['Pending review', 'Confirmed', 'Completed', 'Cancelled'].includes(status)) {
+      throw new ApiError(400, 'Choose a valid booking status.')
+    }
+    const rows = await databaseClient`
+      UPDATE bookings SET status = ${status}
+      WHERE id = ${bookingMatch[1]}
+      RETURNING id
+    `
+    if (rows.length === 0) throw new ApiError(404, 'Booking not found.')
+    return sendJson(response, 200, { id: rows[0].id, status })
+  }
+
+  const inquiryMatch = pathname.match(/^\/api\/admin\/inquiries\/(\d+)$/)
+  if (inquiryMatch && request.method === 'PATCH') {
+    await requireAdmin(request, authClient)
+    requireDatabase(databaseClient)
+    const body = await readJson(request)
+    const status = requiredText(body.status, 'Status', 30)
+    if (!['New', 'Responded'].includes(status)) {
+      throw new ApiError(400, 'Choose a valid inquiry status.')
+    }
+    const rows = await databaseClient`
+      UPDATE contact_inquiries SET status = ${status}
+      WHERE id = ${inquiryMatch[1]}
+      RETURNING id::text
+    `
+    if (rows.length === 0) throw new ApiError(404, 'Inquiry not found.')
+    return sendJson(response, 200, { id: rows[0].id, status })
+  }
+
+  throw new ApiError(404, 'API endpoint not found.')
+}
+
+async function serveFile(response, pathname) {
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/'
+  const requestedPath = normalizedPath === '/' || normalizedPath === '/admin' || normalizedPath === '/admin/login'
+    ? '/index.html'
+    : decodeURIComponent(normalizedPath)
+  const filePath = resolve(publicRoot, `.${requestedPath}`)
+  if (filePath !== publicRoot && !filePath.startsWith(`${publicRoot}${sep}`)) {
+    throw new ApiError(403, 'Forbidden.')
   }
 
   try {
-    const fileInfo = await stat(filePath)
-    if (!fileInfo.isFile()) throw new HttpError(404, 'Page not found.')
+    if (!(await stat(filePath)).isFile()) throw new ApiError(404, 'Not found.')
     const content = await readFile(filePath)
     response.writeHead(200, {
-      'Content-Type': mimeType(filePath),
-      'Cache-Control': filePath.endsWith('.html') ? 'no-cache' : 'public, max-age=3600',
+      'Cache-Control': filePath.endsWith('.html') ? 'no-cache' : 'public, max-age=31536000, immutable',
+      'Content-Type': mimeTypes[extname(filePath).toLowerCase()] || 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'same-origin',
-      'X-Frame-Options': 'DENY',
     })
-    response.end(request.method === 'HEAD' ? undefined : content)
+    response.end(content)
   } catch (error) {
-    if (error.code === 'ENOENT') throw new HttpError(404, 'Page not found.')
+    if (error.status) throw error
+    if (error.code === 'ENOENT') throw new ApiError(404, 'Not found.')
     throw error
   }
 }
 
-export function createApiServer({ dataDir = path.join(root, 'data'), serveDist = true } = {}) {
-  if (dataDir !== ':memory:') mkdirSync(dataDir, { recursive: true })
-
-  const databasePath = dataDir === ':memory:' ? dataDir : path.join(dataDir, 'burda.sqlite')
-  const database = new DatabaseSync(databasePath)
-  database.exec(`
-    PRAGMA foreign_keys = ON;
-    PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS users (
-      id TEXT PRIMARY KEY,
-      first_name TEXT NOT NULL,
-      last_name TEXT NOT NULL,
-      email TEXT NOT NULL COLLATE NOCASE UNIQUE,
-      phone TEXT NOT NULL UNIQUE,
-      password_hash TEXT NOT NULL,
-      password_salt TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-    CREATE TABLE IF NOT EXISTS sessions (
-      token_hash TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      expires_at INTEGER NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-    CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
-    CREATE TABLE IF NOT EXISTS bookings (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id),
-      vehicle TEXT NOT NULL,
-      pickup_location TEXT NOT NULL,
-      return_location TEXT NOT NULL,
-      pickup_date TEXT NOT NULL,
-      pickup_time TEXT NOT NULL,
-      return_date TEXT NOT NULL,
-      return_time TEXT NOT NULL,
-      service_type TEXT NOT NULL,
-      passengers TEXT NOT NULL,
-      special_requests TEXT NOT NULL,
-      customer_name TEXT NOT NULL,
-      email TEXT NOT NULL,
-      phone TEXT NOT NULL,
-      booking_for TEXT NOT NULL,
-      company_name TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'Received',
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-    CREATE INDEX IF NOT EXISTS bookings_user ON bookings(user_id, created_at);
-  `)
-
-  const rateLimit = createRateLimiter()
-  const secureCookies = process.env.NODE_ENV === 'production'
-  const server = createServer(async (request, response) => {
+export function createApiServer({
+  serveDist = true,
+  databaseClient = database,
+  authClient = auth,
+} = {}) {
+  const resilientDatabaseClient = withTransientReadRetry(databaseClient)
+  return createServer(async (request, response) => {
     try {
-      const url = new URL(request.url || '/', 'http://localhost')
-      const { pathname } = url
-
-      if (pathname.startsWith('/api/')) {
-        if (request.method === 'GET' && pathname === '/api/health') {
-          sendJson(response, 200, { status: 'ok' })
-          return
-        }
-
-        if (request.method === 'POST' && ['/api/auth/register', '/api/auth/login'].includes(pathname)) {
-          if (!rateLimit(request)) throw new HttpError(429, 'Too many attempts. Please wait and try again.')
-          const data = await readJson(request)
-
-          if (pathname === '/api/auth/register') {
-            const firstName = validateName(data.firstName, 'first name')
-            const lastName = validateName(data.lastName, 'last name')
-            const email = String(data.email || '').trim().toLowerCase()
-            const phone = normalizePhone(data.phone)
-            const password = String(data.password || '')
-            if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-              throw new HttpError(400, 'Enter a valid email address.')
-            }
-            if (password.length < 8 || password.length > 128) {
-              throw new HttpError(400, 'Password must be between 8 and 128 characters.')
-            }
-            const existing = database.prepare(
-              'SELECT id FROM users WHERE email = ? COLLATE NOCASE OR phone = ?',
-            ).get(email, phone)
-            if (existing) throw new HttpError(409, 'An account with that email or phone number already exists.')
-
-            const id = randomBytes(16).toString('hex')
-            const salt = randomBytes(16)
-            const passwordHash = await scryptAsync(password, salt, 64, {
-              N: 16384,
-              r: 8,
-              p: 1,
-              maxmem: 64 * 1024 * 1024,
-            })
-            database.prepare(`
-              INSERT INTO users (id, first_name, last_name, email, phone, password_hash, password_salt)
-              VALUES (?, ?, ?, ?, ?, ?, ?)
-            `).run(id, firstName, lastName, email, phone, Buffer.from(passwordHash).toString('hex'), salt.toString('hex'))
-
-            const user = database.prepare('SELECT * FROM users WHERE id = ?').get(id)
-            const token = randomBytes(32).toString('base64url')
-            const expiresAt = Date.now() + sessionLifetime
-            database.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-              .run(hashToken(token), id, expiresAt)
-            sendJson(response, 201, { user: publicUser(user) }, {
-              'Set-Cookie': cookieHeader(token, secureCookies),
-            })
-            return
-          }
-
-          const phone = normalizePhone(data.phone)
-          const password = String(data.password || '')
-          const user = database.prepare('SELECT * FROM users WHERE phone = ?').get(phone)
-          if (password.length > 128) throw new HttpError(401, 'Invalid phone number or password.')
-          const salt = user ? Buffer.from(user.password_salt, 'hex') : Buffer.alloc(16)
-          const candidateHash = await scryptAsync(password, salt, 64, {
-            N: 16384,
-            r: 8,
-            p: 1,
-            maxmem: 64 * 1024 * 1024,
-          })
-          const expectedHash = user ? Buffer.from(user.password_hash, 'hex') : Buffer.alloc(64)
-          if (!timingSafeEqual(expectedHash, Buffer.from(candidateHash)) || !user) {
-            throw new HttpError(401, 'Invalid phone number or password.')
-          }
-
-          const token = randomBytes(32).toString('base64url')
-          const expiresAt = Date.now() + sessionLifetime
-          database.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-            .run(hashToken(token), user.id, expiresAt)
-          sendJson(response, 200, { user: publicUser(user) }, {
-            'Set-Cookie': cookieHeader(token, secureCookies),
-          })
-          return
-        }
-
-        if (request.method === 'GET' && pathname === '/api/auth/me') {
-          const token = parseCookies(request.headers.cookie).burda_session
-          if (!token) throw new HttpError(401, 'You are not signed in.')
-          const session = database.prepare(`
-            SELECT users.* FROM sessions
-            JOIN users ON users.id = sessions.user_id
-            WHERE sessions.token_hash = ? AND sessions.expires_at > ?
-          `).get(hashToken(token), Date.now())
-          if (!session) {
-            database.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token))
-            throw new HttpError(401, 'You are not signed in.')
-          }
-          sendJson(response, 200, { user: publicUser(session) })
-          return
-        }
-
-        if (request.method === 'POST' && pathname === '/api/auth/logout') {
-          const token = parseCookies(request.headers.cookie).burda_session
-          if (token) database.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token))
-          sendJson(response, 200, { success: true }, {
-            'Set-Cookie': cookieHeader('', secureCookies, 0),
-          })
-          return
-        }
-
-        if (request.method === 'POST' && pathname === '/api/bookings') {
-          const token = parseCookies(request.headers.cookie).burda_session
-          const session = token && database.prepare(`
-            SELECT users.* FROM sessions
-            JOIN users ON users.id = sessions.user_id
-            WHERE sessions.token_hash = ? AND sessions.expires_at > ?
-          `).get(hashToken(token), Date.now())
-          if (!session) throw new HttpError(401, 'Please log in before requesting a booking.')
-
-          const booking = validateBooking(await readJson(request), session)
-          const id = `BRD-${randomBytes(5).toString('hex').toUpperCase()}`
-          database.prepare(`
-            INSERT INTO bookings (
-              id, user_id, vehicle, pickup_location, return_location, pickup_date, pickup_time,
-              return_date, return_time, service_type, passengers, special_requests,
-              customer_name, email, phone, booking_for, company_name
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `).run(
-            id,
-            session.id,
-            booking.vehicle,
-            booking.pickupLocation,
-            booking.returnLocation,
-            booking.pickupDate,
-            booking.pickupTime,
-            booking.returnDate,
-            booking.returnTime,
-            booking.serviceType,
-            booking.passengers,
-            booking.specialRequests,
-            booking.fullName,
-            booking.email,
-            booking.phone,
-            booking.bookingFor,
-            booking.companyName,
-          )
-          sendJson(response, 201, {
-            booking: {
-              id,
-              status: 'Received',
-              createdAt: new Date().toISOString(),
-            },
-          })
-          return
-        }
-
-        const bookingMatch = pathname.match(/^\/api\/bookings\/(BRD-[A-F0-9]{10})$/)
-        if (request.method === 'GET' && bookingMatch) {
-          const token = parseCookies(request.headers.cookie).burda_session
-          const session = token && database.prepare(`
-            SELECT users.* FROM sessions
-            JOIN users ON users.id = sessions.user_id
-            WHERE sessions.token_hash = ? AND sessions.expires_at > ?
-          `).get(hashToken(token), Date.now())
-          if (!session) throw new HttpError(401, 'Please log in to view this request.')
-
-          const booking = database.prepare(`
-            SELECT * FROM bookings WHERE id = ? AND user_id = ?
-          `).get(bookingMatch[1], session.id)
-          if (!booking) throw new HttpError(404, 'Booking request not found.')
-          sendJson(response, 200, {
-            booking: {
-              id: booking.id,
-              vehicle: booking.vehicle,
-              pickupLocation: booking.pickup_location,
-              returnLocation: booking.return_location,
-              pickupDate: booking.pickup_date,
-              pickupTime: booking.pickup_time,
-              returnDate: booking.return_date,
-              returnTime: booking.return_time,
-              serviceType: booking.service_type,
-              passengers: booking.passengers,
-              specialRequests: booking.special_requests,
-              fullName: booking.customer_name,
-              email: booking.email,
-              phone: booking.phone,
-              bookingFor: booking.booking_for,
-              companyName: booking.company_name,
-              status: booking.status,
-              createdAt: booking.created_at,
-            },
-          })
-          return
-        }
-
-        throw new HttpError(404, 'API endpoint not found.')
-      }
-
-      if (serveDist && ['GET', 'HEAD'].includes(request.method)) {
-        if (!existsSync(distDirectory)) throw new HttpError(503, 'Build the site before starting the production server.')
-        await serveStatic(request, response, pathname)
+      const url = new URL(request.url, 'http://localhost')
+      if (url.pathname.startsWith('/api/')) {
+        await handleApi(request, response, url.pathname, resilientDatabaseClient, authClient)
         return
       }
-
-      throw new HttpError(404, 'Page not found.')
+      if (!serveDist) throw new ApiError(404, 'Not found.')
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        throw new ApiError(405, 'Method not allowed.')
+      }
+      await serveFile(response, url.pathname)
     } catch (error) {
-      if (response.headersSent) {
-        response.destroy()
-        return
-      }
-      if (!(error instanceof HttpError)) console.error('Request failed:', error)
-      sendJson(
-        response,
-        error instanceof HttpError ? error.status : 500,
-        { error: error instanceof HttpError ? error.message : 'The request could not be completed.' },
-      )
+      const status = error instanceof ApiError ? error.status : 500
+      if (status >= 500) console.error('Request failed:', error)
+      sendJson(response, status, {
+        error: status === 500 ? 'An unexpected server error occurred.' : error.message,
+      })
     }
   })
-
-  server.on('close', () => database.close())
-  return server
 }
 
-async function startServer() {
-  const port = Number(process.env.PORT || 3001)
-  const host = process.env.HOST || '127.0.0.1'
-  const server = createApiServer({
-    dataDir: process.env.BURDA_DATA_DIR || undefined,
-  })
-  server.listen(port, host, () => {
-    console.log(`BURDA site and API listening at http://${host}:${port}`)
-    console.log('API base URL: /api')
-  })
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  startServer().catch((error) => {
-    console.error('Unable to start BURDA:', error)
-    process.exitCode = 1
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const server = createApiServer()
+  const port = Number(process.env.PORT) || 3001
+  server.listen(port, () => {
+    console.log(`BURDA server listening on http://localhost:${port}`)
   })
 }

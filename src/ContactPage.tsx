@@ -1,57 +1,57 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useScrollReveal } from "./useScrollReveal";
+import { SiteFooter } from "./SiteChrome";
+import { ContentText } from "./ContentText";
+import { useSiteContent } from "./siteContentContext";
 import "./Contact.css";
 
-const contactReasons = [
-  {
-    title: "Reservations",
-    description: "For vehicle choices, dates and journey requests.",
-  },
-  {
-    title: "Business & logistics",
-    description: "For corporate travel, group itineraries and logistics support.",
-  },
-  {
-    title: "Existing journeys",
-    description: "For changes or questions about an arranged journey.",
-  },
-];
-
-const questions = [
-  {
-    question: "Can I request a custom itinerary?",
-    answer:
-      "Yes. Include your route, passenger count, dates and any special requirements in your inquiry.",
-  },
-  {
-    question: "Is a booking request a confirmed reservation?",
-    answer:
-      "No. The team must confirm availability and share the final quotation before your arrangements are final.",
-  },
-];
-
-function Brand({ footer = false }: { footer?: boolean }) {
+function Brand({ logo }: { logo: string }) {
   return (
-    <a className={`brand${footer ? " brand--footer" : ""}`} href="/#home" aria-label="BURDA home">
-      <img
-        className="brand__logo"
-        src="/images/burda-logo.png"
-        alt=""
-      />
+    <a className="brand" href="/#home" aria-label="BURDA home">
+      <img className="brand__logo" src={logo} alt="" />
     </a>
   );
 }
 
 function App() {
   const siteRef = useRef<HTMLDivElement>(null);
+  const { content } = useSiteContent();
   const [menuOpen, setMenuOpen] = useState(false);
   const [formMessage, setFormMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useScrollReveal(siteRef);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFormMessage("Design preview — your inquiry has not been sent.");
+    setSubmitting(true);
+    setFormMessage("");
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+
+    try {
+      const response = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: formData.get("name"),
+          email: formData.get("email"),
+          phone: formData.get("phone"),
+          inquiryType: formData.get("inquiryType"),
+          message: formData.get("message"),
+          privacyConsent: formData.get("privacyConsent") === "on",
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Your inquiry could not be sent.");
+
+      setFormMessage(`Your inquiry ${result.inquiry.id} has been received.`);
+      form.reset();
+    } catch (error) {
+      setFormMessage(error instanceof Error ? error.message : "Your inquiry could not be sent.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function closeMenu() {
@@ -62,7 +62,7 @@ function App() {
     <div id="top" className="site-shell" ref={siteRef}>
       <header className="site-header">
         <div className="header-inner">
-          <Brand />
+          <Brand logo={content.global.logo} />
           <button
             className={`menu-toggle${menuOpen ? " menu-toggle--open" : ""}`}
             type="button"
@@ -80,75 +80,84 @@ function App() {
             id="primary-navigation"
             aria-label="Main navigation"
           >
-            <a href="/#home" onClick={closeMenu}>Home</a>
-            <a href="/?page=services" onClick={closeMenu}>Services</a>
-            <a href="/fleet.html" onClick={closeMenu}>Fleet</a>
-            <a href="/about.html" onClick={closeMenu}>About us</a>
-            <a className="navigation-contact" href="#contact" aria-current="page" onClick={closeMenu}>Contact</a>
+            <a href="/#home" onClick={closeMenu}>{content.global.navigation.home}</a>
+            <a href="/?page=services" onClick={closeMenu}>{content.global.navigation.services}</a>
+            <a href="/fleet.html" onClick={closeMenu}>{content.global.navigation.fleet}</a>
+            <a href="/about.html" onClick={closeMenu}>{content.global.navigation.about}</a>
+            <a className="primary-navigation__mobile-only" href="/?booking=access" onClick={closeMenu}>{content.global.navigation.booking}</a>
+            <a className="navigation-contact" href="#contact" aria-current="page" onClick={closeMenu}>{content.global.navigation.contact}</a>
           </nav>
-          <a className="button header-cta" href="/?booking=access">Book a vehicle <span aria-hidden="true">↗</span></a>
+          <a className="button header-cta" href="/?booking=access">{content.global.bookingCta} <span aria-hidden="true">↗</span></a>
         </div>
       </header>
 
       <main>
         <section className="intro" aria-labelledby="intro-title">
           <div className="intro-inner">
-            <p className="eyebrow">Let’s talk about your next journey</p>
-            <h1 id="intro-title">A better journey<br className="desktop-break" /> starts with a hello.</h1>
-            <p className="intro-copy">
-              Questions, special requests or a business itinerary? Tell us what you have in mind.
-            </p>
+            <p className="eyebrow">{content.contact.intro.eyebrow}</p>
+            <h1 id="intro-title"><ContentText>{content.contact.intro.title}</ContentText></h1>
+            <p className="intro-copy">{content.contact.intro.description}</p>
           </div>
         </section>
 
         <section className="contact-section" id="contact" aria-labelledby="help-title">
           <div className="contact-grid">
             <div className="contact-info" id="help" data-reveal>
-              <h2 id="help-title">We’re here to help.</h2>
+              <h2 id="help-title">{content.contact.help.title}</h2>
               <div className="reason-list">
-                {contactReasons.map((reason) => (
-                  <article className="reason" key={reason.title}>
+                {content.contact.help.reasons.map((reason, index) => (
+                  <article className="reason" key={`contact-reason-${index}`}>
                     <h3>{reason.title}</h3>
                     <p>{reason.description}</p>
                   </article>
                 ))}
               </div>
-              <p className="pending-details">
-                Contact details pending
-                <span>Add BURDA’s approved phone number, email, office address and opening hours here.</span>
-              </p>
+              {(content.contact.details.email || content.contact.details.phone || content.contact.details.address) && (
+                <address className="contact-direct-details">
+                  {content.contact.details.email && (
+                    <a href={`mailto:${content.contact.details.email}`}>{content.contact.details.email}</a>
+                  )}
+                  {content.contact.details.phone && (
+                    <a href={`tel:${content.contact.details.phone}`}>{content.contact.details.phone}</a>
+                  )}
+                  {content.contact.details.address && <span>{content.contact.details.address}</span>}
+                </address>
+              )}
             </div>
 
             <form className="inquiry-card" onSubmit={handleSubmit} data-reveal>
-              <h2>Tell us how we can help.</h2>
+              <h2>{content.contact.form.title}</h2>
 
-              <label htmlFor="full-name">Full name <span aria-hidden="true">*</span></label>
-              <input id="full-name" name="name" type="text" autoComplete="name" placeholder="Enter your full name" required />
+              <label htmlFor="full-name">{content.contact.form.nameLabel} <span aria-hidden="true">*</span></label>
+              <input id="full-name" name="name" type="text" autoComplete="name" placeholder={content.contact.form.namePlaceholder} required />
 
-              <label htmlFor="email">Email address <span aria-hidden="true">*</span></label>
-              <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+              <label htmlFor="email">{content.contact.form.emailLabel} <span aria-hidden="true">*</span></label>
+              <input id="email" name="email" type="email" autoComplete="email" placeholder={content.contact.form.emailPlaceholder} required />
 
-              <label htmlFor="phone">Phone number</label>
-              <input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="Include your country code" />
+              <label htmlFor="phone">{content.contact.form.phoneLabel}</label>
+              <input id="phone" name="phone" type="tel" autoComplete="tel" placeholder={content.contact.form.phonePlaceholder} />
 
-              <label htmlFor="inquiry-type">Inquiry type</label>
-              <select id="inquiry-type" name="inquiryType" defaultValue="">
-                <option value="" disabled>Choose a topic</option>
+              <label htmlFor="inquiry-type">{content.contact.form.typeLabel}</label>
+              <select id="inquiry-type" name="inquiryType" defaultValue="" required>
+                <option value="" disabled>{content.contact.form.typePlaceholder}</option>
                 <option value="reservation">Reservation</option>
                 <option value="business">Business & logistics</option>
                 <option value="existing">Existing journey</option>
                 <option value="other">Something else</option>
               </select>
 
-              <label htmlFor="message">Your message <span aria-hidden="true">*</span></label>
-              <textarea id="message" name="message" placeholder="Tell us about your journey..." required />
+              <label htmlFor="message">{content.contact.form.messageLabel} <span aria-hidden="true">*</span></label>
+              <textarea id="message" name="message" placeholder={content.contact.form.messagePlaceholder} required />
 
-              <p className="privacy-note">
-                By sending an inquiry, you agree to be contacted about your request. Please read our privacy policy.
-              </p>
-              <button className="button submit-button" type="submit">Send inquiry <span aria-hidden="true">↗</span></button>
-              <p className="preview-note" aria-live="polite">
-                {formMessage || "Design preview — messages are not sent."}
+              <label className="privacy-consent" htmlFor="privacy-consent">
+                <input id="privacy-consent" name="privacyConsent" required type="checkbox" />
+                {content.contact.form.consent}
+              </label>
+              <button className="button submit-button" disabled={submitting} type="submit">
+                {submitting ? "Sending…" : content.contact.form.submit} <span aria-hidden="true">↗</span>
+              </button>
+              <p className="form-feedback" aria-live="polite" role={formMessage ? "status" : undefined}>
+                {formMessage}
               </p>
             </form>
           </div>
@@ -156,11 +165,11 @@ function App() {
 
         <section className="clarity-section" id="clarity" aria-labelledby="clarity-title">
           <div className="clarity-inner" data-reveal>
-            <p className="eyebrow">A little more clarity</p>
-            <h2 id="clarity-title">Before you reach out.</h2>
+            <p className="eyebrow">{content.contact.faq.eyebrow}</p>
+            <h2 id="clarity-title">{content.contact.faq.title}</h2>
             <div className="faq-list">
-              {questions.map((item) => (
-                <article className="faq-item" key={item.question}>
+              {content.contact.faq.items.map((item, index) => (
+                <article className="faq-item" key={`contact-faq-${index}`}>
                   <h3>{item.question}</h3>
                   <p>{item.answer}</p>
                 </article>
@@ -170,20 +179,7 @@ function App() {
         </section>
       </main>
 
-      <footer className="site-footer">
-        <div className="footer-inner">
-          <Brand footer />
-          <p className="footer-tagline">Ride safe. Ride BURDA.</p>
-          <nav className="footer-navigation" aria-label="Footer navigation">
-            <a href="/#home">Home</a>
-            <a href="/?page=services">Services</a>
-            <a href="/fleet.html">Fleet</a>
-            <a href="/about.html">About us</a>
-            <a href="#contact">Contact</a>
-          </nav>
-          <p className="copyright">© BURDA Car Rentals &amp; Logistics. All rights reserved.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

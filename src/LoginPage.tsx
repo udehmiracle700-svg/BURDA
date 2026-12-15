@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { AccountFormBrand, AccountHeader } from "./AccountFlow";
 import { SiteFooter } from "./SiteChrome";
-import { apiRequest } from "./data/api";
+import { apiRequest, bookingReturnUrl } from "./data/api";
 import "./Subpages.css";
 import "./Login.css";
 
@@ -23,7 +23,7 @@ function LoginPage() {
           password: formData.get("password"),
         },
       });
-      window.location.assign("/?booking=vehicle");
+      window.location.assign(bookingReturnUrl());
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Login could not be completed.");
     } finally {
@@ -60,7 +60,7 @@ function LoginPage() {
               <AccountFormBrand />
               <div className="login-card__heading">
                 <h2 id="login-form-title">Log in to your account</h2>
-                <p>Enter your details below to continue.</p>
+                <p>Use the phone number and password you chose when you signed up.</p>
               </div>
 
               <label htmlFor="login-phone">Phone number <span aria-hidden="true">*</span></label>
@@ -86,6 +86,9 @@ function LoginPage() {
               <button className="subpage-button subpage-button--primary login-submit" disabled={isSubmitting} type="submit">
                 {isSubmitting ? "Signing in..." : "Log in"} <span aria-hidden="true">↗</span>
               </button>
+              <p className="login-card__switch">
+                New to BURDA? <a href="/register.html">Create an account</a>
+              </p>
               <p className="login-message" aria-live="polite">{message}</p>
             </form>
           </div>

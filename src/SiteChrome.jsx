@@ -1,15 +1,18 @@
 import { useState } from 'react'
+import { useSiteContent } from './siteContentContext'
+import './SiteFooter.css'
 
 const navigation = [
-  { label: 'Home', href: '/#home', page: 'home' },
-  { label: 'Services', href: '/?page=services', page: 'services' },
-  { label: 'Fleet', href: '/fleet.html', page: 'fleet' },
-  { label: 'About us', href: '/about.html', page: 'about' },
-  { label: 'Contact', href: '/contact.html' },
+  { key: 'home', href: '/#home', page: 'home' },
+  { key: 'services', href: '/?page=services', page: 'services' },
+  { key: 'fleet', href: '/fleet.html', page: 'fleet' },
+  { key: 'about', href: '/about.html', page: 'about' },
+  { key: 'contact', href: '/contact.html' },
 ]
 
 export function SiteHeader({ activePage }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { content } = useSiteContent()
 
   function closeMenu() {
     setMenuOpen(false)
@@ -19,7 +22,7 @@ export function SiteHeader({ activePage }) {
     <header className="subpage-header">
       <div className="subpage-width subpage-header__inner">
         <a className="subpage-brand" href="/#home" aria-label="BURDA home">
-          <img src="/images/burda-logo.png" alt="" />
+          <img src={content.global.logo} alt="" />
         </a>
         <button
           className={`subpage-menu-toggle${menuOpen ? ' subpage-menu-toggle--open' : ''}`}
@@ -45,15 +48,15 @@ export function SiteHeader({ activePage }) {
               ].filter(Boolean).join(' ') || undefined}
               href={item.href}
               aria-current={item.page === activePage ? 'page' : undefined}
-              key={item.label}
+              key={item.key}
               onClick={closeMenu}
             >
-              {item.label}
+              {content.global.navigation[item.key]}
             </a>
           ))}
         </nav>
         <a className="subpage-button subpage-button--primary subpage-header__cta" href="/?booking=access">
-          Book a vehicle <span aria-hidden="true">↗</span>
+          {content.global.bookingCta} <span aria-hidden="true">↗</span>
         </a>
       </div>
     </header>
@@ -61,20 +64,25 @@ export function SiteHeader({ activePage }) {
 }
 
 export function SiteFooter() {
+  const { content } = useSiteContent()
+
   return (
-    <footer className="subpage-footer">
-      <div className="subpage-width">
-        <a className="subpage-brand subpage-brand--footer" href="/#home" aria-label="BURDA home">
-          <img src="/images/burda-logo.png" alt="" />
+    <footer className="site-footer">
+      <div className="site-footer__inner">
+        <a className="site-footer__brand" href="/#home" aria-label="BURDA home">
+          <img src={content.global.logo} alt="" />
         </a>
-        <p className="subpage-footer__motto">Ride safe. Ride BURDA.</p>
-        <nav className="subpage-footer__navigation" aria-label="Footer navigation">
-          {navigation.map((item) => (
-            <a href={item.href} key={item.label}>{item.label}</a>
-          ))}
+        <p className="site-footer__motto">{content.footer.tagline}</p>
+        <nav className="site-footer__navigation" aria-label="Footer navigation">
+          <a href="/#home">{content.global.navigation.home}</a>
+          <a href="/?page=services">{content.global.navigation.services}</a>
+          <a href="/fleet.html">{content.global.navigation.fleet}</a>
+          <a href="/about.html">{content.global.navigation.about}</a>
+          <a href="/?booking=access">{content.global.navigation.booking}</a>
+          <a href="/contact.html">{content.global.navigation.contact}</a>
         </nav>
-        <p className="subpage-footer__copyright">
-          © BURDA Car Rentals &amp; Logistics. All rights reserved.
+        <p className="site-footer__copyright">
+          {content.footer.copyright}
         </p>
       </div>
     </footer>

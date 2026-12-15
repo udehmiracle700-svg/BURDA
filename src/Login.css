@@ -133,6 +133,22 @@
   padding-inline: 22px;
 }
 
+.login-card__switch {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.login-card__switch a {
+  margin-left: 4px;
+  color: var(--orange);
+  text-decoration: none;
+}
+
+.login-card__switch a:hover {
+  color: #ff9a67;
+}
+
 .login-message {
   min-height: 15px;
   margin: 14px 0 0;

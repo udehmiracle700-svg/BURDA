@@ -51,8 +51,7 @@
   margin-right: 35px;
 }
 
-.navigation a,
-.footer-navigation a {
+.navigation a {
   color: #a6a6ad;
   font-size: 12px;
   text-decoration: none;
@@ -60,9 +59,7 @@
 }
 
 .navigation a:hover,
-.navigation a:focus-visible,
-.footer-navigation a:hover,
-.footer-navigation a:focus-visible {
+.navigation a:focus-visible {
   color: #fff;
 }
 
@@ -99,8 +96,7 @@
 
 .button:focus-visible,
 .text-link:focus-visible,
-.navigation a:focus-visible,
-.footer-navigation a:focus-visible {
+.navigation a:focus-visible {
   outline: 2px solid #ffc08e;
   outline-offset: 4px;
 }
@@ -398,6 +394,13 @@
   line-height: 1.6;
 }
 
+.catalog-error {
+  margin-top: 18px;
+  color: #ffb18a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .fleet-section {
   padding-top: 76px;
   padding-bottom: 69px;
@@ -473,6 +476,23 @@
   margin-top: 13px;
   color: #d5d5d8;
   font-size: 10px;
+}
+
+.vehicle-card__availability,
+.booking-vehicle__availability {
+  margin-top: 8px;
+  color: #9c9da4;
+  font-size: 10px;
+}
+
+.vehicle-card__availability {
+  margin-bottom: 0;
+}
+
+.vehicle-card .button:disabled,
+.booking-vehicle .button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .button--small {
@@ -702,41 +722,6 @@
   color: #a2a3aa;
   font-size: 12px;
   line-height: 1.65;
-}
-
-.site-footer {
-  padding-block: 47px 43px;
-  background: #050607;
-}
-
-.brand--footer {
-  width: 120px;
-  height: 60px;
-  flex-basis: 120px;
-  margin-bottom: 23px;
-}
-
-.footer-motto {
-  margin-bottom: 27px;
-  color: #e9e9eb;
-  font-size: 15px;
-  font-weight: 550;
-}
-
-.footer-navigation {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 30px;
-}
-
-.footer-navigation a {
-  font-size: 11px;
-}
-
-.copyright {
-  margin-top: 25px;
-  color: #7d7e85;
-  font-size: 9px;
 }
 
 @keyframes hero-image-arrive {
@@ -1099,13 +1084,6 @@
     font-size: 14px;
   }
 
-  .site-footer {
-    padding-block: 40px 35px;
-  }
-
-  .footer-navigation {
-    gap: 16px 21px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
