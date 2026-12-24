@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AdminPreview } from './AdminPreview'
-import { supabaseAuth, supabaseAuthConfigurationError } from './supabaseAuth'
+import { getSupabaseAuth, supabaseAuthConfigurationError } from './supabaseAuth'
 import { useSiteContent } from './siteContentContext'
 import './AdminPreview.css'
 
@@ -9,6 +9,7 @@ function isAdmin(user) {
 }
 
 function AdminSignIn({ accessStatus }) {
+  const supabaseAuth = getSupabaseAuth()
   const { content } = useSiteContent()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -106,6 +107,7 @@ function AdminSignIn({ accessStatus }) {
 }
 
 export function AdminPasswordSetupPage() {
+  const supabaseAuth = getSupabaseAuth()
   const [status, setStatus] = useState(supabaseAuth ? 'checking' : 'unavailable')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -244,6 +246,7 @@ export function AdminPasswordSetupPage() {
 }
 
 export function AdminPasswordResetPage() {
+  const supabaseAuth = getSupabaseAuth()
   const [email, setEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -323,6 +326,7 @@ function AdminAuthMessage({ children, error = false }) {
 }
 
 export function AdminPortal({ loginOnly = false, section, bookingId, vehicleId }) {
+  const supabaseAuth = getSupabaseAuth()
   const [access, setAccess] = useState(() => (
     supabaseAuth ? { status: 'checking' } : { status: 'configuration-error' }
   ))

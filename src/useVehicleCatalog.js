@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { vehicles as initialVehicles } from './data/vehicles'
 
 let pendingVehicleRequest
 let cachedVehicleCatalog
@@ -36,7 +35,7 @@ export function invalidateVehicleCatalog() {
 
 export function useVehicleCatalog(enabled = true) {
   const [catalog, setCatalog] = useState(() => ({
-    vehicles: cachedVehicleCatalog ?? initialVehicles,
+    vehicles: cachedVehicleCatalog ?? [],
     error: '',
     loading: !cachedVehicleCatalog || vehicleCatalogExpiresAt <= Date.now(),
   }))

@@ -136,4 +136,17 @@ VALUES
     'Silver executive passenger van photographed against a dramatic evening skyline',
     7, 6, 'Automatic', 250, 'Available', 3
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  category = EXCLUDED.category,
+  group_name = EXCLUDED.group_name,
+  description = EXCLUDED.description,
+  image = EXCLUDED.image,
+  alt = EXCLUDED.alt,
+  max_passengers = EXCLUDED.max_passengers,
+  max_bags = EXCLUDED.max_bags,
+  transmission = EXCLUDED.transmission,
+  daily_rate = EXCLUDED.daily_rate,
+  availability = EXCLUDED.availability,
+  sort_order = EXCLUDED.sort_order,
+  updated_at = now();

@@ -122,7 +122,6 @@ function AdminTopbar({ section, email, onSignOut }) {
     <header className="admin-topbar">
       <p><span>Operations</span><span aria-hidden="true">/</span>{activeSection}</p>
       <div className="admin-topbar__actions">
-        <span className="admin-topbar__badge"><span /> Neon database</span>
         <span className="admin-topbar__email">{email}</span>
         <button className="admin-sign-out" onClick={onSignOut} type="button">Sign out</button>
       </div>
@@ -256,12 +255,31 @@ function OverviewPage({ vehicles, bookings, customers, inquiries }) {
   )
 }
 
-function VehicleFields({ values, onChange, onCancel, errorMessage, submitting, submitLabel }) {
+function VehicleFields({
+  values,
+  onChange,
+  onCancel,
+  errorMessage,
+  submitting,
+  submitLabel,
+  autoFocusName = false,
+}) {
   return (
     <>
+      <VehicleImagePreview
+        alt={values.alt || values.name || 'Vehicle preview'}
+        src={values.image}
+      />
       <label>
         Vehicle name
-        <input maxLength="100" name="name" onChange={onChange} required value={values.name} />
+        <input
+          autoFocus={autoFocusName}
+          maxLength="100"
+          name="name"
+          onChange={onChange}
+          required
+          value={values.name}
+        />
       </label>
       <label>
         Category
@@ -335,6 +353,87 @@ function VehicleFields({ values, onChange, onCancel, errorMessage, submitting, s
   )
 }
 
+function VehicleImagePreview({ src, alt }) {
+  const [failedSrc, setFailedSrc] = useState('')
+  const failed = failedSrc === src
+
+  return (
+    <div className="admin-vehicle-editor__preview">
+      <div className="admin-vehicle-editor__preview-frame">
+        {src && !failed ? (
+          <img
+            alt={alt}
+            onError={() => setFailedSrc(src)}
+            src={src}
+          />
+        ) : (
+          <span>{src ? 'Preview unavailable' : 'Vehicle image preview'}</span>
+        )}
+      </div>
+      <div>
+        <strong>Vehicle image preview</strong>
+        <p>
+          Add an HTTPS image URL or a path under <code>/images/</code>.
+          The preview updates as the picture field changes.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function AddVehicleDialog({
+  creating,
+  createError,
+  newVehicle,
+  onChange,
+  onClose,
+  onSubmit,
+}) {
+  return (
+    <div
+      className="admin-add-vehicle-overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <section
+        aria-labelledby="add-vehicle-dialog-title"
+        aria-modal="true"
+        className="admin-panel admin-vehicle-editor admin-add-vehicle"
+        id="admin-add-vehicle-form"
+        role="dialog"
+      >
+        <div className="admin-add-vehicle__header">
+          <div>
+            <p className="eyebrow">NEW DATABASE VEHICLE</p>
+            <h2 id="add-vehicle-dialog-title">Add a vehicle</h2>
+          </div>
+          <button
+            aria-label="Close add vehicle form"
+            className="admin-add-vehicle__close"
+            disabled={creating}
+            onClick={onClose}
+            type="button"
+          >
+            ×
+          </button>
+        </div>
+        <form onSubmit={onSubmit}>
+          <VehicleFields
+            autoFocusName
+            submitting={creating}
+            errorMessage={createError}
+            onCancel={onClose}
+            onChange={onChange}
+            submitLabel="Add vehicle"
+            values={newVehicle}
+          />
+        </form>
+      </section>
+    </div>
+  )
+}
+
 function VehicleCard({ vehicle, selected, index }) {
   return (
     <a
@@ -377,6 +476,21 @@ function vehicleFormValues(vehicle) {
   }
 }
 
+const emptyNewVehicle = {
+  name: '',
+  category: 'EXECUTIVE CLASS',
+  group: 'executive',
+  description: '',
+  image: '/images/vehicle-sedan.png',
+  alt: '',
+  capacity: '4',
+  maxBags: '2',
+  transmission: 'Automatic',
+  rate: '150',
+  availability: 'Available',
+  active: true,
+}
+
 function VehiclesPage({ vehicleId, vehicles, accessToken, onSave, onCreate }) {
   const [selectedVehicleId, setSelectedVehicleId] = useState(vehicleId)
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === selectedVehicleId) || vehicles[0]
@@ -389,20 +503,22 @@ function VehiclesPage({ vehicleId, vehicles, accessToken, onSave, onCreate }) {
   const [adding, setAdding] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState('')
-  const [newVehicle, setNewVehicle] = useState({
-    name: '',
-    category: 'EXECUTIVE CLASS',
-    group: 'executive',
-    description: '',
-    image: '/images/vehicle-sedan.png',
-    alt: '',
-    capacity: '4',
-    maxBags: '2',
-    transmission: 'Automatic',
-    rate: '150',
-    availability: 'Available',
-    active: true,
-  })
+  const [newVehicle, setNewVehicle] = useState(emptyNewVehicle)
+
+  useEffect(() => {
+    if (!adding) return undefined
+
+    const previousOverflow = document.body.style.overflow
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape' && !creating) setAdding(false)
+    }
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [adding, creating])
 
   const updateValue = (event) => {
     const { name, value } = event.target
@@ -450,7 +566,7 @@ function VehiclesPage({ vehicleId, vehicles, accessToken, onSave, onCreate }) {
       url.searchParams.set('vehicle', result.vehicle.id)
       window.history.replaceState(window.history.state, '', url)
       setAdding(false)
-      setNewVehicle((current) => ({ ...current, name: '', description: '', alt: '' }))
+      setNewVehicle({ ...emptyNewVehicle })
     } catch (error) {
       setCreateError(error instanceof Error ? error.message : 'Vehicle could not be added.')
     } finally {
@@ -469,23 +585,29 @@ function VehiclesPage({ vehicleId, vehicles, accessToken, onSave, onCreate }) {
     return (
       <>
         <PageHeading
-          action={<button className="button button--primary" onClick={() => setAdding(true)} type="button">Add a vehicle</button>}
+          action={(
+            <button
+              aria-controls="admin-add-vehicle-form"
+              aria-expanded={adding}
+              className="button button--primary"
+              onClick={() => setAdding(true)}
+              type="button"
+            >
+              Add a vehicle
+            </button>
+          )}
           eyebrow="FLEET"
           title="Your vehicles"
         />
         {adding && (
-          <section className="admin-panel admin-vehicle-editor admin-add-vehicle">
-            <form onSubmit={handleCreate}>
-              <VehicleFields
-                submitting={creating}
-                errorMessage={createError}
-                onCancel={() => setAdding(false)}
-                onChange={updateNewVehicle}
-                submitLabel="Add vehicle"
-                values={newVehicle}
-              />
-            </form>
-          </section>
+          <AddVehicleDialog
+            createError={createError}
+            creating={creating}
+            newVehicle={newVehicle}
+            onChange={updateNewVehicle}
+            onClose={() => setAdding(false)}
+            onSubmit={handleCreate}
+          />
         )}
         <p className="admin-empty-state">No vehicles are in the database yet.</p>
       </>
@@ -497,6 +619,8 @@ function VehiclesPage({ vehicleId, vehicles, accessToken, onSave, onCreate }) {
       <PageHeading
         action={(
           <button
+            aria-controls="admin-add-vehicle-form"
+            aria-expanded={adding}
             className="button button--primary"
             onClick={() => {
               setAdding((current) => !current)
@@ -513,24 +637,14 @@ function VehiclesPage({ vehicleId, vehicles, accessToken, onSave, onCreate }) {
         mobileTitle="Your fleet. Under control."
       />
       {adding && (
-        <section className="admin-panel admin-vehicle-editor admin-add-vehicle" data-reveal>
-          <div className="admin-panel__heading">
-            <div>
-              <p className="eyebrow">NEW DATABASE VEHICLE</p>
-              <h2>Add a vehicle</h2>
-            </div>
-          </div>
-          <form onSubmit={handleCreate}>
-            <VehicleFields
-              submitting={creating}
-              errorMessage={createError}
-              onCancel={() => setAdding(false)}
-              onChange={updateNewVehicle}
-              submitLabel="Add vehicle"
-              values={newVehicle}
-            />
-          </form>
-        </section>
+        <AddVehicleDialog
+          createError={createError}
+          creating={creating}
+          newVehicle={newVehicle}
+          onChange={updateNewVehicle}
+          onClose={() => setAdding(false)}
+          onSubmit={handleCreate}
+        />
       )}
       <div className="admin-vehicle-section-heading" data-reveal>
         <h2>Your vehicles</h2>
@@ -754,7 +868,7 @@ function CustomersPage({ customers }) {
       <PageHeading
         eyebrow="CUSTOMER ACCOUNTS"
         title="People behind the journeys."
-        description="Registered customer contact details for booking support."
+        description="Customer account details are saved in Neon and shown here for booking support."
       />
       <section className="admin-panel admin-customer-panel" data-reveal>
         <div className="admin-panel__heading">
@@ -762,7 +876,7 @@ function CustomersPage({ customers }) {
             <p className="eyebrow">NEON DATABASE</p>
             <h2>Customer directory</h2>
           </div>
-          <span className="admin-small-note">Latest {customers.length} accounts</span>
+          <span className="admin-small-note">Neon · Latest {customers.length} accounts</span>
         </div>
         <label className="admin-customer-search">
           <span>Search customers</span>
@@ -978,7 +1092,7 @@ export function AdminPreview({ section, bookingId, vehicleId, email, onSignOut, 
   const errorMessage = errorState.section === section ? errorState.message : ''
   const [loading, setLoading] = useState(true)
   const [reloadCount, setReloadCount] = useState(0)
-  useScrollReveal(pageRef, `${section}:${bookingId}:${vehicleId}`)
+  useScrollReveal(pageRef, `${section}:${bookingId}:${vehicleId}:${dataSection}`)
 
   useEffect(() => {
     let active = true

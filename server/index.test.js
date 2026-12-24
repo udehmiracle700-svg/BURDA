@@ -557,6 +557,15 @@ test('admin manages the complete fleet while public pages only receive visible v
   assert.equal(createdVehicle.image, newVehicle.picture)
   assert.equal(createdVehicle.dailyRate, Number(newVehicle.price))
   assert.equal(createdVehicle.group, newVehicle.group)
+
+  const publicAfterCreation = await fetch(`${origin}/api/vehicles`)
+  assert.equal(publicAfterCreation.status, 200)
+  const publicVehiclesAfterCreation = (await publicAfterCreation.json()).vehicles
+  assert.equal(publicVehiclesAfterCreation.some(({ id }) => id === createdVehicle.id), true)
+  assert.equal(
+    publicVehiclesAfterCreation.find(({ id }) => id === createdVehicle.id)?.name,
+    newVehicle.name,
+  )
 })
 
 test('admin overview fetches dashboard data behind one authenticated request', async () => {

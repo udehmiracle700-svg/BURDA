@@ -13,8 +13,12 @@ export const isSupabasePasswordSetupCallback = hasPasswordSetupCallback(
   window.location.hash,
 )
 
-export const supabaseAuth = !supabaseAuthConfigurationError
-  ? new AuthClient({
+let supabaseAuthClient = null
+
+export function getSupabaseAuth() {
+  if (supabaseAuthConfigurationError) return null
+  if (!supabaseAuthClient) {
+    supabaseAuthClient = new AuthClient({
       url: `${projectUrl}/auth/v1`,
       headers: { apikey: anonKey },
       storageKey: 'burda-admin-auth',
@@ -22,4 +26,6 @@ export const supabaseAuth = !supabaseAuthConfigurationError
       persistSession: true,
       detectSessionInUrl: true,
     })
-  : null
+  }
+  return supabaseAuthClient
+}

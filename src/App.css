@@ -920,8 +920,8 @@
     right: 0;
     bottom: 0;
     height: 100%;
-    object-fit: contain;
-    object-position: center bottom;
+    object-fit: cover;
+    object-position: right bottom;
     animation:
       hero-mobile-image-arrive 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both,
       hero-mobile-image-glow 7s ease-in-out 1.4s infinite alternate;
@@ -945,10 +945,12 @@
   }
 
   .hero h1 {
-    max-width: 240px;
-    font-size: var(--font-size-display-mobile);
+    width: 100%;
+    max-width: none;
+    font-size: clamp(40px, 12vw, 48px);
     letter-spacing: -1.6px;
     line-height: 1.08;
+    text-wrap: balance;
   }
 
   .hero__description {

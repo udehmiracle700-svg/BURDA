@@ -97,7 +97,7 @@ function App() {
       : {},
   )
 
-  useScrollReveal(pageRef, route.type)
+  useScrollReveal(pageRef, `${route.type}:${vehicles.length}`)
 
   useEffect(() => {
     if (route.type !== 'booking-auth-check') return undefined
