@@ -1,74 +1,17 @@
-import { useEffect, useState } from 'react'
-import { AdminPreview } from './AdminPreview'
+import { useEffect, useRef, useState } from 'react'
+import { BookingAccess, BookingAuthCheck } from './AccountFlow'
+import { AdminPasswordResetPage, AdminPasswordSetupPage, AdminPortal } from './AdminPortal'
 import { BookingFlow } from './BookingFlow'
+import { ContentText } from './ContentText'
+import { apiRequest } from './data/api'
+import { isSupabasePasswordSetupCallback } from './supabaseAuth'
+import { SiteFooter } from './SiteChrome'
 import { ServicesPage } from './ServicesPage'
 import { SiteHeader } from './SiteHeader'
-import { vehicles } from './data/vehicles'
+import { useScrollReveal } from './useScrollReveal'
+import { useSiteContent } from './siteContentContext'
+import { useVehicleCatalog } from './useVehicleCatalog'
 import './App.css'
-
-const services = [
-  {
-    number: '01',
-    title: 'Car rentals',
-    description: 'A vehicle that works around your day, your route and your pace.',
-  },
-  {
-    number: '02',
-    title: 'Airport transfers',
-    description: 'A composed start and a seamless finish to your next journey.',
-  },
-  {
-    number: '03',
-    title: 'Corporate & logistics',
-    description: 'Considered transport solutions for people, teams and business.',
-  },
-]
-
-const steps = [
-  {
-    number: '01',
-    title: 'Choose your vehicle',
-    description: 'Find the right class of comfort for your journey.',
-  },
-  {
-    number: '02',
-    title: 'Make it yours',
-    description: 'Add pickup details, dates and any special requests.',
-  },
-  {
-    number: '03',
-    title: 'Leave the rest to us',
-    description: 'Share your details and send your booking request.',
-  },
-]
-
-const questions = [
-  {
-    title: 'How do I request a vehicle?',
-    answer:
-      'Choose a vehicle, add your journey details and share your contact information. The team can then review your request.',
-  },
-  {
-    title: 'Can I book for a business or group?',
-    answer:
-      'Yes. Use the corporate travel option and include your route, group size and specific transport needs.',
-  },
-  {
-    title: 'When is my booking confirmed?',
-    answer:
-      "A request is not a confirmed reservation. Confirmation follows the team's review of availability and your final quotation.",
-  },
-]
-
-function Brand({ footer = false }) {
-  const logo = footer ? '/images/burda-logo-footer.png' : '/images/burda-logo-header.png'
-
-  return (
-    <a className={`brand${footer ? ' brand--footer' : ''}`} href="#home" aria-label="BURDA home">
-      <img className={`brand__logo${footer ? ' brand__logo--screen' : ''}`} src={logo} alt="" />
-    </a>
-  )
-}
 
 function Arrow({ diagonal = false }) {
   return <span aria-hidden="true">{diagonal ? '↗' : '→'}</span>
@@ -76,13 +19,23 @@ function Arrow({ diagonal = false }) {
 
 function getAppRoute() {
   const search = new URLSearchParams(window.location.search)
-  const adminSection = search.get('admin')
-  const serviceType = search.get('service')
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
 
-  if (['overview', 'vehicles', 'bookings'].includes(adminSection)) {
+  if (pathname === '/admin/set-password' || isSupabasePasswordSetupCallback) {
+    return { type: 'admin-set-password' }
+  }
+
+  if (pathname === '/admin/reset-password') return { type: 'admin-reset-password' }
+
+  if (pathname === '/admin/login') return { type: 'admin-login' }
+
+  if (pathname === '/admin') {
+    const section = search.get('section')
     return {
       type: 'admin',
-      section: adminSection,
+      section: ['overview', 'vehicles', 'bookings', 'customers', 'inquiries', 'content'].includes(section)
+        ? section
+        : 'overview',
       bookingId: search.get('id'),
       vehicleId: search.get('vehicle'),
     }
@@ -93,57 +46,102 @@ function getAppRoute() {
   const bookingStep = search.get('booking')
   if (['vehicle', 'pickup', 'customer', 'confirmation'].includes(bookingStep)) {
     return {
-      type: 'booking',
+      type: 'booking-auth-check',
       step: bookingStep,
-      initialValues: serviceType ? { serviceType } : {},
+      initialValues: bookingValuesFromSearch(search),
+    }
+  }
+
+  if (bookingStep === 'access') {
+    return {
+      type: 'booking-access',
+      initialValues: bookingValuesFromSearch(search),
     }
   }
 
   return { type: 'home' }
 }
 
+function bookingValuesFromSearch(search) {
+  const keys = {
+    serviceType: 'service',
+    vehicle: 'vehicle',
+    pickupLocation: 'pickupLocation',
+    returnLocation: 'returnLocation',
+    pickupDate: 'pickupDate',
+    returnDate: 'returnDate',
+    bookingId: 'id',
+  }
+  return Object.fromEntries(
+    Object.entries(keys)
+      .map(([field, key]) => [field, search.get(key)])
+      .filter(([, value]) => value),
+  )
+}
+
 function App() {
+  const [route, setRoute] = useState(getAppRoute)
+  const { vehicles, error: catalogError, loading: catalogLoading } = useVehicleCatalog(
+    !route.type.startsWith('admin'),
+  )
+  const { content } = useSiteContent()
   const [selectedVehicle, setSelectedVehicle] = useState('')
   const [pickupLocation, setPickupLocation] = useState('')
   const [pickupDate, setPickupDate] = useState('')
   const [returnDate, setReturnDate] = useState('')
   const [dateFields, setDateFields] = useState({ pickup: false, return: false })
-  const [route, setRoute] = useState(getAppRoute)
+  const pageRef = useRef(null)
   const [bookingDefaults, setBookingDefaults] = useState(
-    () => route.type === 'booking' ? route.initialValues : {},
+    () => ['booking', 'booking-auth-check', 'booking-access'].includes(route.type)
+      ? route.initialValues
+      : {},
   )
 
+  useScrollReveal(pageRef, `${route.type}:${vehicles.length}`)
+
   useEffect(() => {
-    if (route.type !== 'home') return undefined
+    if (route.type !== 'booking-auth-check') return undefined
 
-    const revealItems = document.querySelectorAll('[data-reveal]')
-
-    if (!('IntersectionObserver' in window)) {
-      revealItems.forEach((item) => item.classList.add('is-visible'))
-      return undefined
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible')
-            observer.unobserve(entry.target)
-          }
+    let active = true
+    apiRequest('/auth/me')
+      .then(({ user }) => {
+        if (!active) return
+        const values = {
+          ...route.initialValues,
+          fullName: `${user.firstName} ${user.lastName}`,
+          email: user.email,
+          phone: user.phone,
+        }
+        setBookingDefaults(values)
+        setRoute({ type: 'booking', step: route.step, initialValues: values })
+      })
+      .catch((error) => {
+        if (!active) return
+        const accessUrl = new URL(window.location.href)
+        accessUrl.searchParams.set('booking', 'access')
+        accessUrl.searchParams.delete('id')
+        window.history.replaceState(null, '', accessUrl)
+        setRoute({
+          type: 'booking-access',
+          initialValues: route.initialValues,
+          initialMessage: error.status === 401
+            ? ''
+            : 'We could not verify your account. Please try again.',
         })
-      },
-      { threshold: 0.14 },
-    )
+      })
 
-    revealItems.forEach((item) => observer.observe(item))
-    return () => observer.disconnect()
-  }, [route.type])
+    return () => {
+      active = false
+    }
+  }, [route.type, route.step, route.initialValues])
 
   useEffect(() => {
     const handlePopState = () => {
       const nextRoute = getAppRoute()
       setRoute(nextRoute)
-      if (nextRoute.type === 'booking') setBookingDefaults(nextRoute.initialValues)
+      if (['booking', 'booking-auth-check', 'booking-access'].includes(nextRoute.type)) {
+        setBookingDefaults(nextRoute.initialValues)
+      }
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
@@ -160,21 +158,41 @@ function App() {
     }
     if (nextDefaults.serviceType) nextUrl.searchParams.set('service', nextDefaults.serviceType)
     else nextUrl.searchParams.delete('service')
+    const queryFields = {
+      vehicle: 'vehicle',
+      pickupLocation: 'pickupLocation',
+      returnLocation: 'returnLocation',
+      pickupDate: 'pickupDate',
+      returnDate: 'returnDate',
+    }
+    for (const [field, key] of Object.entries(queryFields)) {
+      if (nextDefaults[field]) nextUrl.searchParams.set(key, nextDefaults[field])
+      else nextUrl.searchParams.delete(key)
+    }
+    if (step === 'confirmation' && nextDefaults.bookingId) {
+      nextUrl.searchParams.set('id', nextDefaults.bookingId)
+    } else {
+      nextUrl.searchParams.delete('id')
+    }
     nextUrl.hash = ''
     window.history.pushState({ bookingStep: step }, '', nextUrl)
     setBookingDefaults(nextDefaults)
-    setRoute({ type: 'booking', step, initialValues: nextDefaults })
+    setRoute(
+      step === 'access'
+        ? { type: 'booking-access', initialValues: nextDefaults }
+        : { type: 'booking', step, initialValues: nextDefaults },
+    )
     window.scrollTo(0, 0)
   }
 
   const handleBookingLink = (event) => {
     event.preventDefault()
-    navigateBooking('vehicle')
+    navigateBooking('access')
   }
 
   const handleSearch = (event) => {
     event.preventDefault()
-    navigateBooking(selectedVehicle ? 'pickup' : 'vehicle', {
+    navigateBooking('access', {
       vehicle: selectedVehicle,
       pickupLocation,
       returnLocation: pickupLocation,
@@ -185,8 +203,20 @@ function App() {
 
   const selectVehicle = (name) => {
     setSelectedVehicle(name)
-    navigateBooking('pickup', { vehicle: name })
+    navigateBooking('access', { vehicle: name })
   }
+
+  if (route.type === 'booking-access') {
+    return (
+      <BookingAccess
+        initialMessage={route.initialMessage}
+        initialValues={route.initialValues}
+        serviceType={route.initialValues.serviceType}
+      />
+    )
+  }
+
+  if (route.type === 'booking-auth-check') return <BookingAuthCheck />
 
   if (route.type === 'booking') {
     return (
@@ -199,10 +229,13 @@ function App() {
   }
 
   if (route.type === 'services') return <ServicesPage />
-  if (route.type === 'admin') {
+  if (route.type === 'admin-set-password') return <AdminPasswordSetupPage />
+  if (route.type === 'admin-reset-password') return <AdminPasswordResetPage />
+  if (route.type === 'admin' || route.type === 'admin-login') {
     return (
-      <AdminPreview
+      <AdminPortal
         bookingId={route.bookingId}
+        loginOnly={route.type === 'admin-login'}
         section={route.section}
         vehicleId={route.vehicleId}
       />
@@ -213,31 +246,29 @@ function App() {
     <>
       <SiteHeader active="Home" onBook={handleBookingLink} />
 
-      <main>
+      <main ref={pageRef}>
         <section className="hero" id="home">
           <div className="hero__art" aria-hidden="true">
-            <img className="hero__image" src="/images/cinematic-executive-sedan.png" alt="" />
-            <img className="hero__shadow" src="/images/cinematic-shadow-blend.png" alt="" />
+            <img className="hero__image" src={content.home.hero.image} alt="" />
+            <img className="hero__shadow" src={content.home.hero.shadowImage} alt="" />
           </div>
           <div className="container hero__inner">
             <div className="hero__copy">
-              <p className="eyebrow">BURDA CAR RENTALS &amp; LOGISTICS</p>
+              <p className="eyebrow">{content.home.hero.eyebrow}</p>
               <h1>
-                The road ahead.
-                <span>Redefined.</span>
+                <ContentText>{content.home.hero.title}</ContentText>
+                <span><ContentText>{content.home.hero.titleAccent}</ContentText></span>
               </h1>
-              <p className="hero__description">
-                Exceptional cars. Seamless journeys. A new standard of moving with confidence.
-              </p>
+              <p className="hero__description">{content.home.hero.description}</p>
               <div className="hero__actions">
-                <a className="button button--primary" href="/?booking=vehicle" onClick={handleBookingLink}>
-                  Book your ride <Arrow diagonal />
+                <a className="button button--primary" href="/?booking=access" onClick={handleBookingLink}>
+                  {content.home.hero.primaryCta} <Arrow diagonal />
                 </a>
-                <a className="text-link" href="#fleet">
-                  Explore the fleet <Arrow />
+                <a className="text-link" href="/fleet.html">
+                  {content.home.hero.secondaryCta} <Arrow />
                 </a>
               </div>
-              <p className="hero__signature">RIDE SAFE. RIDE BURDA.</p>
+              <p className="hero__signature">{content.home.hero.signature}</p>
             </div>
           </div>
         </section>
@@ -246,20 +277,20 @@ function App() {
           <div className="container">
             <form className="booking-form" onSubmit={handleSearch}>
               <label className="booking-field">
-                <span>Pickup location</span>
+                <span>{content.home.bookingForm.pickupLocation}</span>
                 <input
                   type="text"
-                  placeholder="Enter city or airport"
+                  placeholder={content.home.bookingForm.pickupLocationPlaceholder}
                   aria-label="Pickup location"
                   value={pickupLocation}
                   onChange={(event) => setPickupLocation(event.target.value)}
                 />
               </label>
               <label className="booking-field">
-                <span>Pickup date</span>
+                <span>{content.home.bookingForm.pickupDate}</span>
                 <input
                   type={dateFields.pickup ? 'date' : 'text'}
-                  placeholder="Choose pickup date"
+                  placeholder={content.home.bookingForm.pickupDatePlaceholder}
                   value={pickupDate}
                   aria-label="Pickup date"
                   onFocus={() => setDateFields((current) => ({ ...current, pickup: true }))}
@@ -270,10 +301,10 @@ function App() {
                 />
               </label>
               <label className="booking-field">
-                <span>Return date</span>
+                <span>{content.home.bookingForm.returnDate}</span>
                 <input
                   type={dateFields.return ? 'date' : 'text'}
-                  placeholder="Choose return date"
+                  placeholder={content.home.bookingForm.returnDatePlaceholder}
                   value={returnDate}
                   aria-label="Return date"
                   onFocus={() => setDateFields((current) => ({ ...current, return: true }))}
@@ -284,7 +315,7 @@ function App() {
                 />
               </label>
               <button className="button button--primary booking-submit" type="submit">
-                Find your vehicle <Arrow diagonal />
+                {content.home.bookingForm.submit} <Arrow diagonal />
               </button>
             </form>
           </div>
@@ -292,44 +323,59 @@ function App() {
 
         <div className="trust-strip">
           <div className="container trust-strip__inner">
-            <p><span>01</span> Thoughtfully selected vehicles</p>
-            <p><span>02</span> Flexible journeys</p>
-            <p><span>03</span> People-first service</p>
+            {content.home.trustItems.map((item, index) => (
+              <p key={`trust-${index}`}><span>{String(index + 1).padStart(2, '0')}</span> {item}</p>
+            ))}
           </div>
         </div>
 
         <section className="section fleet-section" id="fleet">
           <div className="container">
             <div className="section-heading" data-reveal>
-              <p className="eyebrow">THE FLEET</p>
-              <h2>Presence. In every arrival.</h2>
-              <p className="section-intro">
-                From a business meeting to a weekend escape, find the vehicle that fits your journey.
-              </p>
+              <p className="eyebrow">{content.home.fleet.eyebrow}</p>
+              <h2><ContentText>{content.home.fleet.title}</ContentText></h2>
+              <p className="section-intro">{content.home.fleet.description}</p>
             </div>
             <div className="vehicle-grid">
               {vehicles.map((vehicle, index) => (
-                <article className="vehicle-card" data-reveal key={vehicle.name} style={{ '--reveal-order': index }}>
+                <article className="vehicle-card" data-reveal key={vehicle.id} style={{ '--reveal-order': index }}>
                   <img className="vehicle-card__image" src={vehicle.image} alt={vehicle.alt} />
                   <div className="vehicle-card__body">
                     <p className="eyebrow">{vehicle.category}</p>
                     <h3>{vehicle.name}</h3>
                     <p className="vehicle-card__details">{vehicle.details}</p>
-                    <p className="vehicle-card__note">{vehicle.rate} · sample rate</p>
+                    <p className="vehicle-card__note">{vehicle.rate}</p>
+                    <p className="vehicle-card__availability">{vehicle.availability}</p>
                     <button
                       className="button button--primary button--small"
                       type="button"
+                      disabled={vehicle.availability !== 'Available' || catalogLoading || Boolean(catalogError)}
                       aria-pressed={selectedVehicle === vehicle.name}
                       onClick={() => selectVehicle(vehicle.name)}
                     >
-                      {selectedVehicle === vehicle.name ? 'Selected' : 'Select vehicle'}
+                      {catalogLoading
+                        ? 'Checking availability…'
+                        : catalogError
+                          ? 'Availability unavailable'
+                          : vehicle.availability !== 'Available'
+                        ? 'Currently unavailable'
+                        : selectedVehicle === vehicle.name ? 'Selected' : 'Select vehicle'}
                       <Arrow diagonal />
                     </button>
                   </div>
                 </article>
               ))}
             </div>
-            <a className="text-link text-link--orange fleet-link" href="/?booking=vehicle" onClick={handleBookingLink}>
+            {catalogLoading && <p className="catalog-error" role="status">Loading the current fleet…</p>}
+            {!catalogLoading && !catalogError && vehicles.length === 0 && (
+              <p className="catalog-error" role="status">No vehicles are currently listed. Please check back soon.</p>
+            )}
+            {catalogError && (
+              <p className="catalog-error" role="status">
+                The live fleet could not be loaded: {catalogError}
+              </p>
+            )}
+            <a className="text-link text-link--orange fleet-link" href="/fleet.html">
               Discover the full fleet <Arrow />
             </a>
           </div>
@@ -337,16 +383,16 @@ function App() {
 
         <section className="section services-section" id="services">
           <div className="container" data-reveal>
-            <p className="eyebrow">MORE THAN A RENTAL</p>
-            <h2>Your plans. Our drive.</h2>
+            <p className="eyebrow">{content.home.services.eyebrow}</p>
+            <h2><ContentText>{content.home.services.title}</ContentText></h2>
             <div className="service-grid">
-              {services.map((service, index) => (
-                <article className="service-card" key={service.number} style={{ '--reveal-order': index }}>
-                  <span className="service-card__number">{service.number}</span>
+              {content.home.services.items.map((service, index) => (
+              <article className="service-card" key={`home-service-${index}`} style={{ '--reveal-order': index }}>
+                <span className="service-card__number">{String(index + 1).padStart(2, '0')}</span>
                   <h3>{service.title}</h3>
                   <p>{service.description}</p>
                   <a href="/?page=services">
-                    Explore service <Arrow diagonal />
+                  {content.home.services.link} <Arrow diagonal />
                   </a>
                 </article>
               ))}
@@ -356,12 +402,12 @@ function App() {
 
         <section className="section steps-section">
           <div className="container" data-reveal>
-            <p className="eyebrow">LESS EFFORT. MORE OPEN ROAD.</p>
-            <h2>Three steps. One exceptional journey.</h2>
+            <p className="eyebrow">{content.home.steps.eyebrow}</p>
+            <h2><ContentText>{content.home.steps.title}</ContentText></h2>
             <div className="steps-grid">
-              {steps.map((step) => (
-                <article className="step-card" key={step.number}>
-                  <span className="step-card__number">{step.number}</span>
+              {content.home.steps.items.map((step, index) => (
+                <article className="step-card" key={`home-step-${index}`}>
+                  <span className="step-card__number">{String(index + 1).padStart(2, '0')}</span>
                   <h3>{step.title}</h3>
                   <p>{step.description}</p>
                 </article>
@@ -374,19 +420,17 @@ function App() {
           <div className="container difference-layout" data-reveal>
             <img
               className="difference-image"
-              src="/images/vehicle-suv.png"
-              alt="Black SUV ready for a comfortable journey"
+              src={content.home.difference.image}
+              alt={content.home.difference.imageAlt}
             />
             <div className="difference-copy">
-              <p className="eyebrow">THE BURDA DIFFERENCE</p>
-              <h2>Luxury is how<br />you feel along the way.</h2>
-              <p>
-                A considered fleet. Clear communication. Attention to the details that turn a transfer into a better journey.
-              </p>
+              <p className="eyebrow">{content.home.difference.eyebrow}</p>
+              <h2><ContentText>{content.home.difference.title}</ContentText></h2>
+              <p>{content.home.difference.description}</p>
               <ul>
-                <li>Care before every journey</li>
-                <li>Comfort without complication</li>
-                <li>A real team behind your ride</li>
+                {content.home.difference.benefits.map((benefit, index) => (
+                  <li key={`difference-${index}`}>{benefit}</li>
+                ))}
               </ul>
             </div>
           </div>
@@ -394,23 +438,23 @@ function App() {
 
         <section className="section closing-section">
           <div className="container" data-reveal>
-            <p className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</p>
-            <h2>Ride safe.<br />Ride BURDA.</h2>
-            <p>Wherever life takes you next, arrive on your own terms.</p>
-            <a className="button button--primary" href="/?booking=vehicle" onClick={handleBookingLink}>
-              Start your booking <Arrow diagonal />
+            <p className="eyebrow">{content.home.closing.eyebrow}</p>
+            <h2><ContentText>{content.home.closing.title}</ContentText></h2>
+            <p>{content.home.closing.description}</p>
+            <a className="button button--primary" href="/?booking=access" onClick={handleBookingLink}>
+              {content.home.closing.cta} <Arrow diagonal />
             </a>
           </div>
         </section>
 
         <section className="section faq-section" id="contact">
           <div className="container" data-reveal>
-            <p className="eyebrow">BEFORE YOU SET OFF</p>
-            <h2>A few things worth knowing.</h2>
+            <p className="eyebrow">{content.home.faq.eyebrow}</p>
+            <h2><ContentText>{content.home.faq.title}</ContentText></h2>
             <div className="faq-list">
-              {questions.map((question) => (
-                <details className="faq-item" key={question.title}>
-                  <summary>{question.title}</summary>
+              {content.home.faq.items.map((question, index) => (
+                <details className="faq-item" key={`home-faq-${index}`}>
+                  <summary>{question.question}</summary>
                   <p>{question.answer}</p>
                 </details>
               ))}
@@ -419,22 +463,7 @@ function App() {
         </section>
       </main>
 
-      <footer className="site-footer">
-        <div className="container">
-          <Brand footer />
-          <p className="footer-motto">Ride safe. Ride BURDA.</p>
-          <nav className="footer-navigation" aria-label="Footer navigation">
-            <a href="/#home">Home</a>
-            <a href="/?page=services">Services</a>
-            <a href="/fleet.html">Fleet</a>
-            <a href="/about.html">About us</a>
-            <a href="/?booking=vehicle" onClick={handleBookingLink}>Booking</a>
-            <a href="/contact.html">Contact</a>
-            <a href="/?admin=overview">Operations preview · demo</a>
-          </nav>
-          <p className="copyright">© BURDA Car Rentals &amp; Logistics. All rights reserved.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   )
 }

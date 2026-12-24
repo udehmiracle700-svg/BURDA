@@ -1,0 +1,142 @@
+.account-flow-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-header {
+  min-height: 76px;
+  background: #050607;
+}
+
+.account-header__inner {
+  display: flex;
+  width: min(var(--content-width), calc(100% - 120px));
+  min-height: inherit;
+  align-items: center;
+  margin-inline: auto;
+}
+
+.account-header__inner > a {
+  color: #a6a6ad;
+  font-size: 12px;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.account-header__inner > a:hover {
+  color: #fff;
+}
+
+.account-form-brand {
+  width: 130px;
+  height: 66px;
+  flex: 0 0 66px;
+  margin: 0 auto 18px;
+}
+
+.booking-access {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 54px 24px 64px;
+  background:
+    radial-gradient(ellipse at 50% 25%, rgb(255 104 28 / 7%), transparent 48%),
+    #08090a;
+}
+
+.booking-access__card {
+  width: min(100%, 560px);
+  border: 1px solid #2a2b31;
+  border-radius: 15px;
+  padding: 37px;
+  background: #111216;
+  text-align: center;
+}
+
+.booking-access__card .subpage-eyebrow {
+  margin-bottom: 14px;
+}
+
+.booking-access__card h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 640;
+  letter-spacing: -1.1px;
+  line-height: 1.15;
+}
+
+.booking-access__copy {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.booking-access__actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 27px;
+}
+
+.booking-access__button {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 0 18px;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.booking-access__button:hover {
+  transform: translateY(-2px);
+}
+
+.booking-access__button--primary {
+  background: var(--orange);
+  color: #101011;
+}
+
+.booking-access__button--primary:hover {
+  background: #ff7b37;
+}
+
+.booking-access__button--secondary {
+  border-color: #36373e;
+  background: #17181d;
+  color: #ededf0;
+}
+
+.booking-access__button--secondary:hover {
+  border-color: var(--orange);
+}
+
+.booking-access__notice {
+  margin: 22px 0 0;
+  color: #a0a1a8;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.booking-auth-check__message {
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .account-header__inner {
+    width: calc(100% - 40px);
+  }
+
+  .booking-access {
+    padding-block: 36px 44px;
+  }
+
+  .booking-access__card {
+    padding: 28px 21px;
+  }
+}
