@@ -1,7 +1,7 @@
 export const defaultSiteContent = {
   global: {
     logo: '/images/burda-logo.png',
-    favicon: '/favicon.svg',
+    favicon: '/images/burda-logo-header.png',
     bookingCta: 'Book a vehicle',
     navigation: {
       home: 'Home',
